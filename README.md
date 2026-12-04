@@ -2,18 +2,18 @@
 
 # wabenwatt-bridge
 
-Meldet die Werte deiner Geräte im Heimnetz an [wabenwatt.de](https://wabenwatt.de): PV-Anlage, Hausspeicher und Netzzähler. Ein kleiner Docker-Container mit Weboberfläche, ohne Home Assistant.
+Reports the devices in your home network to [wabenwatt.de](https://wabenwatt.de): PV system, home battery and grid meter. A small Docker container with a web UI, no Home Assistant required.
 
-*English below.*
+## What it does
 
-## Was sie kann
+- **Sources:** evcc, Fronius (Solar API), Marstek local (Open API, UDP), Marstek via hm2mqtt, Zendure SolarFlow (zenSDK), APsystems EZ1 (local), OpenDTU, Deye/Solarman (logger web page), Shelly (Gen1–3, plug/PM/EM/3EM), Tasmota (plug, SML reading head), any HTTP JSON URL, any MQTT topic. Shelly, Zendure and Marstek are found on the home network automatically.
+- **Devices:** Paste the token of each Wabenwatt device (plant, home battery, meter). The bridge checks it with wabenwatt.de and suggests matching values.
+- **Checks:** battery sign (derived from the charge level), frozen values, stale sources, wrong plant type. Every warning says what to do.
+- **Data-frugal:** no history on disk, only one hour in memory. It sends only what wabenwatt.de receives anyway.
 
-- **Quellen:** evcc, Fronius (Solar API), Marstek lokal (Open API, UDP), Marstek über hm2mqtt, Zendure SolarFlow (zenSDK), APsystems EZ1 (lokal), OpenDTU, Deye/Solarman (Logger-Webseite), Shelly (Gen1–3, Plug/PM/EM/3EM), Tasmota (Steckdose, SML-Lesekopf), beliebige HTTP-JSON-URL, beliebiges MQTT-Topic. Shelly, Zendure und Marstek werden im Heimnetz automatisch gefunden.
-- **Geräte:** Du fügst das Token jedes Wabenwatt-Geräts ein (Anlage, Hausspeicher, Zähler). Die Bridge prüft es bei wabenwatt.de und schlägt passende Werte vor.
-- **Prüfung:** Vorzeichen beim Akku (aus dem Ladestand abgeleitet), eingefrorene Werte, veraltete Quellen, falscher Anlagentyp. Jede Warnung sagt, was zu tun ist.
-- **Datensparsam:** Keine Historie auf der Platte, nur eine Stunde im Arbeitsspeicher. Gesendet wird nur, was wabenwatt.de ohnehin bekommt.
+The web UI is available in German and English.
 
-## Starten
+## Run
 
 ```bash
 mkdir wabenwatt-bridge && cd wabenwatt-bridge
@@ -21,49 +21,43 @@ curl -O https://raw.githubusercontent.com/TeamCato/wabenwatt-bridge/main/compose
 docker compose up -d
 ```
 
-Dann `http://<rechner>:8099` öffnen, Passwort festlegen und dem Assistenten folgen.
+Then open `http://<host>:8099`, set a password and follow the setup.
 
-`network_mode: host` ist nötig, damit die Bridge Geräte im Heimnetz von selbst findet: Marstek per UDP-Broadcast, Shelly und Zendure per mDNS. Ohne Host-Netzwerk (Docker Desktop, manche NAS) die Zeile durch `ports: ["8099:8099"]` ersetzen und Adressen von Hand eingeben.
+`network_mode: host` lets the bridge find devices on the home network by itself: Marstek by UDP broadcast, Shelly and Zendure by mDNS. Without host networking (Docker Desktop, some NAS) replace that line with `ports: ["8099:8099"]` and enter addresses by hand.
 
-Läuft auf `linux/amd64` und `linux/arm64` (Raspberry Pi mit 64-Bit-OS).
+Runs on `linux/amd64` and `linux/arm64` (Raspberry Pi with a 64-bit OS).
 
-### Einstellungen über Umgebungsvariablen
+### Environment variables
 
-| Variable | Standard | Zweck |
+| Variable | Default | Purpose |
 |---|---|---|
-| `PORT` | `8099` | Port der Oberfläche |
-| `WABENWATT_BRIDGE_DATA` | `/data` | Ordner für `config.json` (enthält die Tokens, Rechte `0600`) |
+| `PORT` | `8099` | Port of the web UI |
+| `WABENWATT_BRIDGE_DATA` | `/data` | Folder for `config.json` (holds the tokens, mode `0600`) |
 
-## Sicherheit
+## Security
 
-Die Konfiguration enthält deine Geräte-Tokens. Die Oberfläche ist deshalb mit einem lokalen Passwort geschützt. Mach Port 8099 nicht aus dem Internet erreichbar.
+The configuration holds your device tokens, so the web UI is protected by a local password. Do not expose port 8099 to the internet.
 
-## Entwickeln
+## Develop
 
-Node 24 oder neuer.
+Node 24 or newer.
 
 ```bash
 npm install
-npm run dev        # API auf :8099, Daten in ./data
-npm run dev:web    # Oberfläche mit Hot Reload auf :5180
+npm run dev        # API on :8099, data in ./data
+npm run dev:web    # web UI with hot reload on :5180
 npm test
 npm run typecheck
 ```
 
-Ein neuer Treiber ist eine Datei unter `src/drivers/` plus ein Eintrag in `src/drivers/registry.ts`. Konzept: [docs/68 im Wabenwatt-Repo](https://github.com/TeamCato/wabenwatt.de/blob/main/docs/68-wabenwatt-bridge.md).
+A new driver is one file under `src/drivers/` plus an entry in `src/drivers/registry.ts`. Concept: [docs/68 in the Wabenwatt repo](https://github.com/TeamCato/wabenwatt.de/blob/main/docs/68-wabenwatt-bridge.md) (German).
 
-Texte der Oberfläche stehen in `web/src/i18n/de.ts` und `en.ts`; jeder Text braucht beide Sprachen, sonst bricht der Typecheck.
+UI texts live in `web/src/i18n/de.ts` and `en.ts`; every text needs both languages, otherwise the typecheck fails.
 
 ## Release
 
-`version` in `package.json` erhöhen, Tag `vX.Y.Z` pushen. Die Action baut das Image für `ghcr.io/teamcato/wabenwatt-bridge` und legt das GitHub-Release an.
+Bump `version` in `package.json` and push a tag `vX.Y.Z`. The action builds the image for `ghcr.io/teamcato/wabenwatt-bridge` and creates the GitHub release.
 
----
-
-## English
-
-wabenwatt-bridge reports your home devices (PV, home battery, grid meter) to wabenwatt.de. It is a small Docker container with a web UI, no Home Assistant required. Start it with the `compose.yaml` above, open `http://<host>:8099`, set a password and follow the setup. Sources: evcc, Fronius (Solar API), Marstek local API, Marstek via hm2mqtt, Zendure SolarFlow (zenSDK), APsystems EZ1 (local), OpenDTU, Deye/Solarman (logger web page), Shelly (Gen1–3, plug/PM/EM/3EM), Tasmota (plug, SML reading head), any HTTP JSON URL, any MQTT topic.
-
-## Lizenz / License
+## License
 
 MIT
