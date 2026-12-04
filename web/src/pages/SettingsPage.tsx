@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { Locale, StatusView } from '../../../src/shared.ts';
+import { REPORT_INTERVAL, type Locale, type StatusView } from '../../../src/shared.ts';
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select } from '../components/ui.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { api, queryClient, refreshStatus } from '../lib/api.ts';
@@ -25,7 +25,7 @@ export function SettingsPage({ status }: { status: StatusView }) {
   };
 
   const seconds = Number(interval);
-  const intervalValid = Number.isInteger(seconds) && seconds >= 30 && seconds <= 300;
+  const intervalValid = Number.isInteger(seconds) && seconds >= REPORT_INTERVAL.min && seconds <= REPORT_INTERVAL.max;
 
   const changePassword = async (event: FormEvent) => {
     event.preventDefault();
@@ -51,9 +51,9 @@ export function SettingsPage({ status }: { status: StatusView }) {
             <option value="en">English</option>
           </Select>
         </Field>
-        <Field id="interval" label={t('settings.interval')} hint={t('settings.intervalHint', { n: intervalValid ? seconds : 60 })}>
+        <Field id="interval" label={t('settings.interval')} hint={t('settings.intervalHint', { n: intervalValid ? seconds : REPORT_INTERVAL.default, min: REPORT_INTERVAL.min, max: REPORT_INTERVAL.max })}>
           <div className="flex gap-2">
-            <Input id="interval" type="number" min={30} max={300} step={1} value={interval} onChange={(e) => setIntervalValue(e.target.value)} />
+            <Input id="interval" type="number" min={REPORT_INTERVAL.min} max={REPORT_INTERVAL.max} step={1} value={interval} onChange={(e) => setIntervalValue(e.target.value)} />
             <Button disabled={!intervalValid || seconds === status.reportIntervalSeconds} onClick={() => void save({ reportIntervalSeconds: seconds })} className="shrink-0">
               {t('common.save')}
             </Button>

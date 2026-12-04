@@ -83,10 +83,5 @@ export function PageHeader({ title, text, actions }: { title: string; text?: Rea
 }
 
 export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-      <polygon points="14,2 25,8 25,20 14,26 3,20 3,8" fill="#de911d" />
-      <polygon points="14,8 19,11 19,17 14,20 9,17 9,11" fill="var(--color-paper)" />
-    </svg>
-  );
+  return <img src="/logo-128.png" width={size} height={size} alt="" aria-hidden="true" className="shrink-0" />;
 }

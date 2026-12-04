@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REPORT_INTERVAL } from '../shared.ts';
 
 export const CONFIG_SCHEMA_VERSION = 1;
 
@@ -44,7 +45,7 @@ export const configSchema = z.object({
   schemaVersion: z.literal(CONFIG_SCHEMA_VERSION),
   passwordHash: z.string().nullable(),
   language: z.enum(['de', 'en']),
-  reportIntervalSeconds: z.number().int().min(30).max(300),
+  reportIntervalSeconds: z.number().int().min(REPORT_INTERVAL.min).max(REPORT_INTERVAL.max),
   updateCheck: z.boolean(),
   setupCompleted: z.boolean(),
   wabenwatt: z.object({
@@ -64,7 +65,7 @@ export function defaultConfig(env: NodeJS.ProcessEnv = process.env): Config {
     schemaVersion: CONFIG_SCHEMA_VERSION,
     passwordHash: null,
     language: 'de',
-    reportIntervalSeconds: 60,
+    reportIntervalSeconds: REPORT_INTERVAL.default,
     updateCheck: true,
     setupCompleted: false,
     wabenwatt: {

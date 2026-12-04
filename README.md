@@ -1,3 +1,5 @@
+<img src="web/public/logo-512.png" width="128" height="128" alt="wabenwatt-bridge">
+
 # wabenwatt-bridge
 
 Meldet die Werte deiner Geräte im Heimnetz an [wabenwatt.de](https://wabenwatt.de): PV-Anlage, Hausspeicher und Netzzähler. Ein kleiner Docker-Container mit Weboberfläche, ohne Home Assistant.

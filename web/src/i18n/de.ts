@@ -202,7 +202,7 @@ export const de = {
     title: 'Einstellungen',
     language: 'Sprache',
     interval: 'Melde-Takt',
-    intervalHint: 'Alle {n} Sekunden (30–300). Empfohlen: 60.',
+    intervalHint: 'Alle {n} Sekunden ({min}–{max}). Empfohlen: 60. Länger nicht: wabenwatt.de zeigt ein Gerät nach 2 Minuten ohne Report als aus.',
     updateCheck: 'Einmal am Tag nach neuen Versionen sehen (GitHub)',
     password: 'Passwort ändern',
     current: 'Aktuelles Passwort',

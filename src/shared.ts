@@ -2,6 +2,12 @@
 // build can import it.
 
 export type Locale = 'de' | 'en';
+
+// Report interval in seconds. Wabenwatt keeps a live value for 120 s
+// (DEFAULT_LIVE_TTL_SECONDS); above that a device shows as off between two
+// reports. 90 leaves room for one slow or retried request. Below 30 the
+// 25 s rate limit is too close.
+export const REPORT_INTERVAL = { min: 30, max: 90, default: 60 } as const;
 export type LocalizedText = { de: string; en: string };
 
 export type ChannelRole = 'pv' | 'ac_output' | 'battery_power' | 'soc' | 'grid_power';

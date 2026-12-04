@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie';
+import { REPORT_INTERVAL } from '../shared.ts';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import { existsSync } from 'node:fs';
@@ -196,7 +197,7 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
     const body = z
       .object({
         language: z.enum(['de', 'en']).optional(),
-        reportIntervalSeconds: z.number().int().min(30).max(300).optional(),
+        reportIntervalSeconds: z.number().int().min(REPORT_INTERVAL.min).max(REPORT_INTERVAL.max).optional(),
         updateCheck: z.boolean().optional(),
         setupCompleted: z.boolean().optional(),
       })

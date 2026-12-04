@@ -206,7 +206,7 @@ export const en: Dict = {
     title: 'Settings',
     language: 'Language',
     interval: 'Report interval',
-    intervalHint: 'Every {n} seconds (30–300). Recommended: 60.',
+    intervalHint: 'Every {n} seconds ({min}–{max}). Recommended: 60. Not longer: wabenwatt.de shows a device as off after 2 minutes without a report.',
     updateCheck: 'Check for new versions once a day (GitHub)',
     password: 'Change password',
     current: 'Current password',

@@ -26,7 +26,7 @@ export function Layout({ version, children }: { version: string; children: React
     <div className="flex min-h-screen bg-paper text-ink">
       <nav aria-label={t('nav.main')} className="hidden w-60 shrink-0 flex-col gap-1 border-r border-line px-4 py-6 md:flex">
         <div className="flex items-center gap-2.5 px-2 pb-5">
-          <Logo />
+          <Logo size={36} />
           <div className="flex flex-col">
             <span className="text-[15px] font-bold">wabenwatt</span>
             <span className="text-xs text-muted">bridge {version}</span>
