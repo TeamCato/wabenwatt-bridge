@@ -23,7 +23,7 @@ docker compose up -d
 
 Dann `http://<rechner>:8099` öffnen, Passwort festlegen und dem Assistenten folgen.
 
-`network_mode: host` ist nötig, damit die Bridge Marstek-Speicher per Broadcast findet. Ohne Host-Netzwerk (Docker Desktop, manche NAS) die Zeile durch `ports: ["8099:8099"]` ersetzen und Adressen von Hand eingeben.
+`network_mode: host` ist nötig, damit die Bridge Geräte im Heimnetz von selbst findet: Marstek per UDP-Broadcast, Shelly und Zendure per mDNS. Ohne Host-Netzwerk (Docker Desktop, manche NAS) die Zeile durch `ports: ["8099:8099"]` ersetzen und Adressen von Hand eingeben.
 
 Läuft auf `linux/amd64` und `linux/arm64` (Raspberry Pi mit 64-Bit-OS).
 
@@ -33,8 +33,6 @@ Läuft auf `linux/amd64` und `linux/arm64` (Raspberry Pi mit 64-Bit-OS).
 |---|---|---|
 | `PORT` | `8099` | Port der Oberfläche |
 | `WABENWATT_BRIDGE_DATA` | `/data` | Ordner für `config.json` (enthält die Tokens, Rechte `0600`) |
-| `WABENWATT_REPORT_URL` | `https://reports.wabenwatt.de/v1` | nur zum Testen |
-| `WABENWATT_API_URL` | `https://api.wabenwatt.de` | nur zum Testen |
 
 ## Sicherheit
 
