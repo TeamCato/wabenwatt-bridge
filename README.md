@@ -17,13 +17,13 @@ The web UI is available in German and English.
 
 ```bash
 mkdir wabenwatt-bridge && cd wabenwatt-bridge
-curl -O https://raw.githubusercontent.com/TeamCato/wabenwatt-bridge/main/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/TeamCato/wabenwatt-bridge/main/compose.yaml
 docker compose up -d
 ```
 
 Then open `http://<host>:8099`, set a password and follow the setup.
 
-`network_mode: host` lets the bridge find devices on the home network by itself: Marstek by UDP broadcast, Shelly and Zendure by mDNS. Without host networking (Docker Desktop, some NAS) replace that line with `ports: ["8099:8099"]` and enter addresses by hand.
+`network_mode: host` lets the bridge find devices on the home network by itself: Marstek by UDP broadcast, Shelly and Zendure by mDNS. Without host networking (Docker Desktop, some NAS) comment out `network_mode`, uncomment the `ports` lines below it and enter addresses by hand.
 
 Runs on `linux/amd64` and `linux/arm64` (Raspberry Pi with a 64-bit OS).
 

@@ -3,10 +3,12 @@ services:
     image: ghcr.io/teamcato/wabenwatt-bridge:latest
     container_name: wabenwatt-bridge
     restart: unless-stopped
-    # Host network so the bridge can find devices: Marstek by UDP broadcast, Shelly and Zendure by mDNS.
-    # Without it (Docker Desktop, some NAS), enter addresses by hand and
-    # publish the port instead: ports: ["8099:8099"]
+    # Host network so the bridge can find devices: Marstek by UDP broadcast,
+    # Shelly and Zendure by mDNS. Without it (Docker Desktop, some NAS),
+    # comment out network_mode, uncomment ports and enter addresses by hand.
     network_mode: host
+    # ports:
+    #   - "8099:8099"
     volumes:
       - bridge-data:/data
 
