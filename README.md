@@ -17,7 +17,7 @@ The web UI is available in German and English.
 
 ```bash
 mkdir wabenwatt-bridge && cd wabenwatt-bridge
-curl -O https://raw.githubusercontent.com/TeamCato/wabenwatt-bridge/main/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/TeamCato/wabenwatt-bridge/main/compose.yaml
 docker compose up -d
 ```
 
