@@ -1,0 +1,124 @@
+import { useQuery } from '@tanstack/react-query';
+import { AlertTriangle, CheckCircle2, ChevronRight, PauseCircle, Search } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router';
+import type { CandidateView, SourceView } from '../../../src/shared.ts';
+import { useI18n } from '../i18n/index.tsx';
+import { api, refreshStatus, useDrivers } from '../lib/api.ts';
+import { errorText, formatAgo } from '../lib/format.ts';
+import { Alert, Button } from './ui.tsx';
+
+export function sourceHealth(source: SourceView, now = Date.now()): 'ok' | 'error' | 'stale' | 'paused' {
+  if (!source.enabled) return 'paused';
+  if (source.lastError && (source.lastSuccessAt === null || source.lastError.at > source.lastSuccessAt)) return 'error';
+  if (source.lastSuccessAt === null || now - source.lastSuccessAt > source.staleAfterMs) return 'stale';
+  return 'ok';
+}
+
+export function SourceHealthIcon({ source }: { source: SourceView }) {
+  const health = sourceHealth(source);
+  if (health === 'ok') return <CheckCircle2 size={14} className="shrink-0 text-green-text" aria-hidden="true" />;
+  if (health === 'paused') return <PauseCircle size={14} className="shrink-0 text-muted" aria-hidden="true" />;
+  return <AlertTriangle size={14} className="shrink-0 text-honey-text" aria-hidden="true" />;
+}
+
+function Candidate({ candidate }: { candidate: CandidateView }) {
+  const { t } = useI18n();
+  const [state, setState] = useState<{ kind: 'idle' | 'busy' } | { kind: 'added'; n: number } | { kind: 'error'; text: string }>({ kind: 'idle' });
+  const add = async () => {
+    setState({ kind: 'busy' });
+    try {
+      const test = await api.testSource(candidate.driver, candidate.config);
+      if (!test.ok) return setState({ kind: 'error', text: t('sources.testFailed', { message: test.message }) });
+      await api.addSource(candidate.driver, candidate.name, candidate.config);
+      await refreshStatus();
+      setState({ kind: 'added', n: test.channels.length });
+    } catch (e) {
+      setState({ kind: 'error', text: errorText(e, t) });
+    }
+  };
+  const added = candidate.added || state.kind === 'added';
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-line bg-card px-4 py-3.5">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
+        <strong className="text-[15px]">{candidate.name}</strong>
+        <span className="text-[13px] text-muted">{candidate.address}</span>
+        {state.kind === 'error' && <span className="text-[13px] text-red-text">{state.text}</span>}
+      </div>
+      {added ? (
+        <span className="inline-flex items-center gap-1.5 rounded-xl bg-green-soft px-3.5 py-2.5 text-sm font-semibold text-green-text">
+          <CheckCircle2 size={16} aria-hidden="true" />
+          {t('sources.added')}
+          {state.kind === 'added' && ` · ${t('sources.channels', { n: state.n })}`}
+        </span>
+      ) : (
+        <Button variant="primary" disabled={state.kind === 'busy'} onClick={() => void add()}>
+          {state.kind === 'busy' ? t('sources.testing') : t('common.add')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** Discovery, the user's sources and the manual driver list (docs/68 "Quellen"). */
+export function SourcesPanel({ sources, newPath, showExisting = true }: { sources: SourceView[]; newPath: (driver: string) => string; showExisting?: boolean }) {
+  const { t, l } = useI18n();
+  const drivers = useDrivers();
+  const discovery = useQuery({ queryKey: ['discover'], queryFn: api.discover, staleTime: 60_000 });
+  const found = discovery.data ?? [];
+
+  return (
+    <div className="flex flex-col gap-7">
+      <section aria-labelledby="found-h" className="flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="found-h" className="m-0 text-base font-semibold">{t('sources.found')}</h2>
+          {discovery.isFetching ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-soft px-2.5 py-1 text-[13px] text-blue-text">
+              <Search size={14} aria-hidden="true" />
+              {t('sources.searching')}
+            </span>
+          ) : (
+            <Button variant="ghost" onClick={() => void discovery.refetch()}>
+              {t('sources.searchAgain')}
+            </Button>
+          )}
+        </div>
+        {found.map((c) => (
+          <Candidate key={`${c.driver}:${c.address}`} candidate={c} />
+        ))}
+        {!discovery.isFetching && found.length === 0 && <Alert tone="info">{t('sources.nothingFound')}</Alert>}
+      </section>
+
+      {showExisting && sources.length > 0 && (
+        <section aria-labelledby="existing-h" className="flex flex-col gap-2.5">
+          <h2 id="existing-h" className="m-0 text-base font-semibold">{t('sources.existing')}</h2>
+          {sources.map((s) => (
+            <Link key={s.id} to={`/sources/${s.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-card px-4 py-3.5 text-ink no-underline hover:border-line-strong">
+              <SourceHealthIcon source={s} />
+              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-semibold">{s.name}</span>
+                <span className="truncate text-[13px] text-muted">
+                  {s.address} · {t('sources.channels', { n: s.channels.length })} ·{' '}
+                  {!s.enabled ? t('common.disabled') : sourceHealth(s) === 'error' ? t('sources.failing', { message: s.lastError!.message }) : t('sources.lastValue', { ago: formatAgo(s.lastSuccessAt, t) })}
+                </span>
+              </div>
+              <ChevronRight size={18} className="text-muted" aria-hidden="true" />
+            </Link>
+          ))}
+        </section>
+      )}
+
+      <section aria-labelledby="manual-h" className="flex flex-col gap-2.5">
+        <h2 id="manual-h" className="m-0 text-base font-semibold">{t('sources.manual')}</h2>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+          {(drivers.data ?? []).map((d) => (
+            <Link key={d.id} to={newPath(d.id)} className="flex min-h-16 flex-col gap-0.5 rounded-xl border border-line bg-card px-3.5 py-3 text-ink no-underline hover:border-line-strong">
+              <span className="text-sm font-semibold">{l(d.label)}</span>
+              <span className="text-xs text-muted">{l(d.how)}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

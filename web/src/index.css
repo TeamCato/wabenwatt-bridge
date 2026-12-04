@@ -1,0 +1,54 @@
+@import 'tailwindcss';
+
+/* Wabenwatt tokens (apps/web/src/index.css in the main repo, docs/61). */
+@theme {
+  --color-paper: #fdfbf6;
+  --color-ink: #111827;
+  --color-card: #ffffff;
+  --color-line: #e7e2d6;
+  --color-line-strong: #c9c1ae;
+  --color-muted: #4b5563;
+  --color-green: #82c67c;
+  --color-green-hover: #76b870;
+  --color-green-soft: #e8f5e9;
+  --color-green-text: #2f6b2b;
+  --color-honey: #de911d;
+  --color-honey-soft: #fff8e1;
+  --color-honey-line: #f3dfa6;
+  --color-honey-text: #8a5a0b;
+  --color-blue-soft: #e3f2fd;
+  --color-blue-text: #1d5f99;
+  --color-red-soft: #fdecea;
+  --color-red-text: #b42318;
+  --color-gray-soft: #f1eee6;
+  --color-code: #f6f2e8;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #14130f;
+    --color-ink: #eeeae1;
+    --color-card: #1f1d18;
+    --color-line: #34312b;
+    --color-line-strong: #4a463e;
+    --color-muted: #a39d91;
+    --color-green-soft: #1d2b1c;
+    --color-green-text: #a9d9a5;
+    --color-honey-soft: #2d2812;
+    --color-honey-line: #4a3f1c;
+    --color-honey-text: #f0c46a;
+    --color-blue-soft: #15253a;
+    --color-blue-text: #8cc3f0;
+    --color-red-soft: #3a1a17;
+    --color-red-text: #f4a39a;
+    --color-gray-soft: #26241f;
+    --color-code: #26241f;
+  }
+}
+
+html,
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
