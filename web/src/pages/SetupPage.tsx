@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { AddTokenForm } from '../components/AddTokenForm.tsx';
 import { DeviceCard } from '../components/DeviceCard.tsx';
+import { MadeByTeamCato } from '../components/MadeByTeamCato.tsx';
 import { MappingEditor } from '../components/MappingEditor.tsx';
 import { SETUP_STEPS, SetupProgress, type SetupStep } from '../components/SetupProgress.tsx';
 import { SourcesPanel } from '../components/SourcesPanel.tsx';
@@ -31,6 +32,9 @@ function Frame({ index, title, text, children, footer }: { index: number; title:
         </header>
         {children}
         <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">{footer}</footer>
+        <div className="mt-auto flex justify-center pt-6">
+          <MadeByTeamCato />
+        </div>
       </main>
     </div>
   );
@@ -88,7 +92,7 @@ export function SetupPage({ status }: { status: StatusView }) {
         text={<>{t('setup.sourcesText')} {needs.length > 0 && t('setup.needs', { list: needs.join(', ') })}</>}
         footer={<>{back}{nextButton('mapping', delivering, t('setup.nextMapping'), t('setup.needSource'))}</>}
       >
-        <SourcesPanel sources={status.sources} newPath={(d) => `/sources/new/${d}?back=/setup/sources`} />
+        <SourcesPanel sources={status.sources} newPath={(d) => `/sources/new/${d}?back=/setup/sources`} foldFinds={false} />
         {status.sources.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {status.sources.map((s) => (

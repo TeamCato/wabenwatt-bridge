@@ -1,6 +1,6 @@
 export const de = {
   app: { name: 'wabenwatt-bridge', tagline: 'Meldet deine Geräte an wabenwatt.de' },
-  nav: { overview: 'Übersicht', devices: 'Geräte', sources: 'Quellen', log: 'Protokoll', settings: 'Einstellungen', more: 'Mehr', logout: 'Abmelden', main: 'Hauptnavigation' },
+  nav: { overview: 'Übersicht', devices: 'Geräte', sources: 'Quellen', log: 'Protokoll', settings: 'Einstellungen', more: 'Mehr', logout: 'Abmelden', main: 'Hauptnavigation', madeBy: 'made by' },
   common: {
     save: 'Speichern', cancel: 'Abbrechen', discard: 'Verwerfen', remove: 'Entfernen', add: 'Hinzufügen', back: 'Zurück', next: 'Weiter', test: 'Testen',
     loading: 'Lädt …', ago: 'vor {time}', never: 'noch nie', seconds: '{n} s', minutes: '{n} min', hours: '{n} h', yes: 'Ja', no: 'Nein',
@@ -162,6 +162,11 @@ export const de = {
     title: 'Quellen',
     text: 'Woher die Bridge ihre Werte liest.',
     found: 'Gefunden im Netz',
+    foundFolded: '{n} weitere Geräte im Netz gefunden',
+    foundNone: 'Keine weiteren Geräte im Netz gefunden',
+    foundShow: 'Anzeigen',
+    foundHide: 'Einklappen',
+    foundAll: 'Alle {n} anzeigen',
     searching: 'Suche läuft …',
     foundCount: '{n} gefunden',
     nothingFound: 'Nichts gefunden. Ohne Host-Netzwerk (Docker Desktop, manche NAS) findet die Bridge nichts; dann die Adresse von Hand eingeben.',

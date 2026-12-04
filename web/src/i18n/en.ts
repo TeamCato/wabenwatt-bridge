@@ -4,7 +4,7 @@ export type Dict = typeof de;
 
 export const en: Dict = {
   app: { name: 'wabenwatt-bridge', tagline: 'Reports your devices to wabenwatt.de' },
-  nav: { overview: 'Overview', devices: 'Devices', sources: 'Sources', log: 'Log', settings: 'Settings', more: 'More', logout: 'Log out', main: 'Main navigation' },
+  nav: { overview: 'Overview', devices: 'Devices', sources: 'Sources', log: 'Log', settings: 'Settings', more: 'More', logout: 'Log out', main: 'Main navigation', madeBy: 'made by' },
   common: {
     save: 'Save', cancel: 'Cancel', discard: 'Discard', remove: 'Remove', add: 'Add', back: 'Back', next: 'Next', test: 'Test',
     loading: 'Loading …', ago: '{time} ago', never: 'never', seconds: '{n} s', minutes: '{n} min', hours: '{n} h', yes: 'Yes', no: 'No',
@@ -166,6 +166,11 @@ export const en: Dict = {
     title: 'Sources',
     text: 'Where the bridge reads its values from.',
     found: 'Found on the network',
+    foundFolded: '{n} more devices found on the network',
+    foundNone: 'No more devices found on the network',
+    foundShow: 'Show',
+    foundHide: 'Collapse',
+    foundAll: 'Show all {n}',
     searching: 'Searching …',
     foundCount: '{n} found',
     nothingFound: 'Nothing found. Without host networking (Docker Desktop, some NAS) the bridge finds nothing; then enter the address by hand.',

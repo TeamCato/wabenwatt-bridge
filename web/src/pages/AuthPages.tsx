@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Locale } from '../../../src/shared.ts';
+import { MadeByTeamCato } from '../components/MadeByTeamCato.tsx';
 import { SetupProgress } from '../components/SetupProgress.tsx';
 import { Alert, Button, Field, Input, Logo, Select } from '../components/ui.tsx';
 import { I18nProvider, useI18n } from '../i18n/index.tsx';
@@ -17,6 +18,9 @@ function Shell({ children }: { children: ReactNode }) {
           <span className="text-[15px] font-bold">{t('app.name')}</span>
         </div>
         {children}
+        <footer className="mt-auto flex justify-center pt-6">
+          <MadeByTeamCato />
+        </footer>
       </main>
     </div>
   );
