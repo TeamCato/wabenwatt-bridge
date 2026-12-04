@@ -8,7 +8,7 @@ Meldet die Werte deiner Geräte im Heimnetz an [wabenwatt.de](https://wabenwatt.
 
 ## Was sie kann
 
-- **Quellen:** evcc, Marstek lokal (Open API, UDP), Marstek über hm2mqtt, APsystems EZ1 (lokal), OpenDTU, beliebige HTTP-JSON-URL, beliebiges MQTT-Topic.
+- **Quellen:** evcc, Fronius (Solar API), Marstek lokal (Open API, UDP), Marstek über hm2mqtt, Zendure SolarFlow (zenSDK), APsystems EZ1 (lokal), OpenDTU, Deye/Solarman (Logger-Webseite), Shelly (Gen1–3, Plug/PM/EM/3EM), Tasmota (Steckdose, SML-Lesekopf), beliebige HTTP-JSON-URL, beliebiges MQTT-Topic. Shelly, Zendure und Marstek werden im Heimnetz automatisch gefunden.
 - **Geräte:** Du fügst das Token jedes Wabenwatt-Geräts ein (Anlage, Hausspeicher, Zähler). Die Bridge prüft es bei wabenwatt.de und schlägt passende Werte vor.
 - **Prüfung:** Vorzeichen beim Akku (aus dem Ladestand abgeleitet), eingefrorene Werte, veraltete Quellen, falscher Anlagentyp. Jede Warnung sagt, was zu tun ist.
 - **Datensparsam:** Keine Historie auf der Platte, nur eine Stunde im Arbeitsspeicher. Gesendet wird nur, was wabenwatt.de ohnehin bekommt.
@@ -64,7 +64,7 @@ Texte der Oberfläche stehen in `web/src/i18n/de.ts` und `en.ts`; jeder Text bra
 
 ## English
 
-wabenwatt-bridge reports your home devices (PV, home battery, grid meter) to wabenwatt.de. It is a small Docker container with a web UI, no Home Assistant required. Start it with the `compose.yaml` above, open `http://<host>:8099`, set a password and follow the setup. Sources: evcc, Marstek local API, Marstek via hm2mqtt, APsystems EZ1 (local), OpenDTU, any HTTP JSON URL, any MQTT topic.
+wabenwatt-bridge reports your home devices (PV, home battery, grid meter) to wabenwatt.de. It is a small Docker container with a web UI, no Home Assistant required. Start it with the `compose.yaml` above, open `http://<host>:8099`, set a password and follow the setup. Sources: evcc, Fronius (Solar API), Marstek local API, Marstek via hm2mqtt, Zendure SolarFlow (zenSDK), APsystems EZ1 (local), OpenDTU, Deye/Solarman (logger web page), Shelly (Gen1–3, plug/PM/EM/3EM), Tasmota (plug, SML reading head), any HTTP JSON URL, any MQTT topic.
 
 ## Lizenz / License
 
