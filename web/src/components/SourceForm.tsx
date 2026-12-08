@@ -1,9 +1,11 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
+import { normalizePath, suggestChannel, type PathPart } from '../../../src/drivers/json-pick.ts';
 import type { ChannelRole, DriverView, FieldSpec, TestChannel } from '../../../src/shared.ts';
 import { useI18n } from '../i18n/index.tsx';
 import { api } from '../lib/api.ts';
 import { errorText, formatWatts } from '../lib/format.ts';
+import { JsonPicker, pickId, type PickMode } from './JsonPicker.tsx';
 import { Alert, Button, Card, Checkbox, Field, Input, Select } from './ui.tsx';
 
 interface ChannelRow {
@@ -39,6 +41,22 @@ function rowsTo(rows: ChannelRow[], mqtt: boolean): Record<string, unknown>[] {
     ...(r.path.trim() ? { path: r.path.trim() } : {}),
     ...(mqtt ? { topic: r.topic.trim() } : {}),
   }));
+}
+
+const rowId = (r: ChannelRow, mode: PickMode) => (mode === 'mqtt' ? `${r.topic.trim()}\u0000${normalizePath(r.path)}` : normalizePath(r.path));
+const isBlank = (r: ChannelRow, mode: PickMode) => r.path.trim() === '' && (mode === 'http' || r.topic.trim() === '');
+
+/**
+ * A click on a value in the raw JSON: a second click on a value already in use
+ * removes its row; otherwise it fills the first blank row or adds one.
+ */
+export function applyPick(rows: ChannelRow[], parts: PathPart[], mode: PickMode): ChannelRow[] {
+  const id = pickId(parts, mode);
+  if (rows.some((r) => rowId(r, mode) === id)) return rows.filter((r) => rowId(r, mode) !== id);
+  const c = suggestChannel(parts, mode, rows.filter((r) => !isBlank(r, mode)).map((r) => r.key));
+  const row: ChannelRow = { key: c.key, label: c.label, unit: c.unit, role: c.role ?? '', path: c.path, topic: c.topic ?? '' };
+  const blank = rows.findIndex((r) => isBlank(r, mode));
+  return blank === -1 ? [...rows, row] : rows.map((r, i) => (i === blank ? row : r));
 }
 
 function ChannelEditor({ rows, onChange, mqtt }: { rows: ChannelRow[]; onChange: (rows: ChannelRow[]) => void; mqtt: boolean }) {
@@ -111,9 +129,12 @@ export function TestResult({ channels }: { channels: TestChannel[] }) {
  * test before it can be saved (docs/68); an edit may keep masked secrets,
  * which a test cannot use, so it saves without.
  */
-export function SourceForm({ driver, initial, onSave }: {
+export function SourceForm({ driver, initial, initialRaw, initialPick, onSave }: {
   driver: DriverView;
   initial?: { name: string; config: Record<string, unknown> };
+  // The source's last raw value, so an edit can pick paths before a new test.
+  initialRaw?: unknown;
+  initialPick?: PathPart[];
   onSave: (name: string, config: Record<string, unknown>) => Promise<void>;
 }) {
   const { t, l } = useI18n();
@@ -124,9 +145,12 @@ export function SourceForm({ driver, initial, onSave }: {
     ),
   );
   const channelField = driver.fields.find(isChannelField);
-  const [rows, setRows] = useState<ChannelRow[]>(() =>
-    channelField ? (initial ? rowsFrom(initial.config[channelField.name]) : [{ key: 'power', label: '', unit: 'W', role: '', path: '', topic: '' }]) : [],
-  );
+  const pickMode: PickMode = channelField?.type === 'channels-mqtt' ? 'mqtt' : 'http';
+  const [rows, setRows] = useState<ChannelRow[]>(() => {
+    if (!channelField) return [];
+    const start = initial ? rowsFrom(initial.config[channelField.name]) : [{ key: 'power', label: '', unit: 'W' as const, role: '' as const, path: '', topic: '' }];
+    return initialPick ? applyPick(start, initialPick, pickMode) : start;
+  });
   const [ack, setAck] = useState(Boolean(initial) || driver.notice === null);
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -143,6 +167,8 @@ export function SourceForm({ driver, initial, onSave }: {
   }
   const configJson = JSON.stringify(config);
   const tested = test?.ok === true && test.forConfig === configJson;
+  const raw = test?.ok ? test.raw : initialRaw;
+  const used = new Set(rows.filter((r) => !isBlank(r, pickMode)).map((r) => rowId(r, pickMode)));
   const canSave = ack && name.trim() !== '' && (Boolean(initial) || tested);
 
   const runTest = async () => {
@@ -184,6 +210,13 @@ export function SourceForm({ driver, initial, onSave }: {
               <span className="text-sm font-semibold">{l(f.label)}</span>
               {f.help && <span className="text-xs text-muted">{l(f.help)}</span>}
               <ChannelEditor rows={rows} onChange={setRows} mqtt={f.type === 'channels-mqtt'} />
+              {raw !== undefined && raw !== null && (
+                <div className="mt-2 flex flex-col gap-1.5">
+                  <span className="text-sm font-semibold">{t('sources.pickTitle')}</span>
+                  <span className="text-xs text-muted">{t('sources.pickHint')}</span>
+                  <JsonPicker value={raw} mode={pickMode} used={used} onPick={(parts) => setRows((r) => applyPick(r, parts, pickMode))} />
+                </div>
+              )}
             </div>
           ) : (
             <Field key={f.name} id={`f-${f.name}`} label={l(f.label)} hint={f.help ? l(f.help) : undefined}>
@@ -209,10 +242,12 @@ export function SourceForm({ driver, initial, onSave }: {
             <>
               <Alert tone="ok">{t('sources.testOk', { n: test.channels.length })}</Alert>
               <TestResult channels={test.channels} />
-              <details className="text-sm">
-                <summary className="min-h-11 cursor-pointer content-center">{t('sources.raw')}</summary>
-                <pre className="m-0 max-h-80 overflow-auto rounded-xl bg-code p-3 text-xs">{JSON.stringify(test.raw, null, 2)}</pre>
-              </details>
+              {!channelField && (
+                <details className="text-sm">
+                  <summary className="min-h-11 cursor-pointer content-center">{t('sources.raw')}</summary>
+                  <pre className="m-0 max-h-80 overflow-auto rounded-xl bg-code p-3 text-xs">{JSON.stringify(test.raw, null, 2)}</pre>
+                </details>
+              )}
             </>
           ) : (
             <Alert tone="error">{t('sources.testFailed', { message: test.message === 'invalid_config' ? t('errors.invalid_config') : test.message })}</Alert>

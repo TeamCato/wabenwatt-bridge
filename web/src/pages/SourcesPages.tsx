@@ -2,6 +2,8 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
+import { normalizePath, type PathPart } from '../../../src/drivers/json-pick.ts';
+import { JsonPicker } from '../components/JsonPicker.tsx';
 import { SourceForm } from '../components/SourceForm.tsx';
 import { SourceHealthIcon, SourcesPanel, sourceHealth } from '../components/SourcesPanel.tsx';
 import { Alert, Button, Card, PageHeader } from '../components/ui.tsx';
@@ -55,6 +57,17 @@ export function NewSourcePage() {
   );
 }
 
+// Paths the saved channels already read, in the form JsonPicker marks.
+function usedPicks(channels: unknown, mode: 'http' | 'mqtt'): Set<string> {
+  if (!Array.isArray(channels)) return new Set();
+  return new Set(
+    channels.map((c: Record<string, unknown>) => {
+      const path = normalizePath(String(c.path ?? ''));
+      return mode === 'mqtt' ? `${String(c.topic ?? '').trim()}\u0000${path}` : path;
+    }),
+  );
+}
+
 export function SourcePage({ status }: { status: StatusView }) {
   const { t, l, locale } = useI18n();
   const { id } = useParams();
@@ -62,6 +75,7 @@ export function SourcePage({ status }: { status: StatusView }) {
   const drivers = useDrivers();
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState<unknown>(undefined);
+  const [pick, setPick] = useState<PathPart[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const source = status.sources.find((s) => s.id === id);
   if (!source) return <Navigate to="/sources" replace />;
@@ -82,10 +96,19 @@ export function SourcePage({ status }: { status: StatusView }) {
     void run(() => api.removeSource(source.id)).then(() => navigate('/sources'));
   };
 
-  const toggleRaw = async () => {
-    if (raw !== undefined) return setRaw(undefined);
-    const result = await api.sourceRaw(source.id);
-    setRaw(result.raw ?? null);
+  const loadRaw = async () => setRaw((await api.sourceRaw(source.id)).raw ?? null);
+  const toggleRaw = async () => (raw !== undefined ? setRaw(undefined) : loadRaw());
+  const channelField = driver?.fields.find((f) => f.type === 'channels-http' || f.type === 'channels-mqtt');
+  const pickMode = channelField?.type === 'channels-mqtt' ? 'mqtt' : 'http';
+
+  const startEdit = (parts?: PathPart[]) => {
+    setPick(parts);
+    setEditing(true);
+    if (channelField && raw === undefined) void loadRaw();
+  };
+  const stopEdit = () => {
+    setPick(undefined);
+    setEditing(false);
   };
 
   const health = sourceHealth(source);
@@ -98,7 +121,7 @@ export function SourcePage({ status }: { status: StatusView }) {
         text={`${driver ? l(driver.label) : source.driver} · ${source.address}`}
         actions={
           <>
-            <Button onClick={() => setEditing((v) => !v)}>{editing ? t('common.cancel') : t('common.edit')}</Button>
+            <Button onClick={() => (editing ? stopEdit() : startEdit())}>{editing ? t('common.cancel') : t('common.edit')}</Button>
             <Button onClick={() => void run(() => api.updateSource(source.id, { enabled: !source.enabled }))}>
               {source.enabled ? t('sources.pause') : t('sources.resume')}
             </Button>
@@ -120,12 +143,15 @@ export function SourcePage({ status }: { status: StatusView }) {
         <>
           <h2 className="m-0 text-base font-semibold">{t('sources.editTitle')}</h2>
           <SourceForm
+            key={pick ? pick.join('\u0000') : 'edit'}
             driver={driver}
             initial={{ name: source.name, config: source.config }}
+            initialRaw={raw}
+            initialPick={pick}
             onSave={async (name, config) => {
               await api.updateSource(source.id, { name, config });
               await refreshStatus();
-              setEditing(false);
+              stopEdit();
             }}
           />
         </>
@@ -154,12 +180,21 @@ export function SourcePage({ status }: { status: StatusView }) {
         </Card>
       )}
 
-      <div className="flex flex-col gap-2">
-        <Button variant="ghost" className="self-start" onClick={() => void toggleRaw()}>
-          {raw === undefined ? t('sources.raw') : t('sources.hideRaw')}
-        </Button>
-        {raw !== undefined && <pre className="m-0 max-h-96 overflow-auto rounded-xl bg-code p-3 text-xs">{JSON.stringify(raw, null, 2)}</pre>}
-      </div>
+      {!(editing && channelField) && (
+        <div className="flex flex-col gap-2">
+          <Button variant="ghost" className="self-start" onClick={() => void toggleRaw()}>
+            {raw === undefined ? t('sources.raw') : t('sources.hideRaw')}
+          </Button>
+          {raw !== undefined && raw !== null && channelField ? (
+            <>
+              <span className="text-xs text-muted">{t('sources.pickHintSaved')}</span>
+              <JsonPicker value={raw} mode={pickMode} used={usedPicks(source.config[channelField.name], pickMode)} onPick={startEdit} />
+            </>
+          ) : (
+            raw !== undefined && <pre className="m-0 max-h-96 overflow-auto rounded-xl bg-code p-3 text-xs">{JSON.stringify(raw, null, 2)}</pre>
+          )}
+        </div>
+      )}
     </>
   );
 }

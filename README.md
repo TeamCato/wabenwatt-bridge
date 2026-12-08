@@ -27,6 +27,16 @@ Then open `http://<host>:8099`, set a password and follow the setup.
 
 Runs on `linux/amd64` and `linux/arm64` (Raspberry Pi with a 64-bit OS).
 
+### Update
+
+The bridge checks GitHub once a day for a newer release (Settings, can be switched off) and shows how to update. It never updates itself, because that would need the Docker socket, which is root on the host.
+
+```bash
+docker compose pull && docker compose up -d
+```
+
+Settings and tokens live in the data volume and are kept.
+
 ### Environment variables
 
 | Variable | Default | Purpose |
