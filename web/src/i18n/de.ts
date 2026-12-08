@@ -62,8 +62,17 @@ export const de = {
     notMapped: 'noch nicht zugeordnet',
     clientUnsupported: 'wabenwatt.de nimmt diese Version der Bridge nicht mehr an. Bitte aktualisieren.',
     retry: 'Erneut versuchen',
-    update: 'Version {version} ist verfügbar.',
+    update: 'Version {version} ist verfügbar, installiert ist {current}.',
     updateLink: 'Was ist neu?',
+  },
+  update: {
+    how: 'So aktualisierst du',
+    hide: 'Ausblenden',
+    compose: 'Im Ordner mit der compose.yaml:',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    nas: 'Synology Container Manager: unter „Image“ das Image wabenwatt-bridge aktualisieren, danach das Projekt neu „Erstellen“. Portainer: Stack öffnen, „Update the stack“ mit „Re-pull image“.',
+    kept: 'Einstellungen und Tokens liegen im Datenordner und bleiben erhalten.',
   },
   status: {
     reporting: 'Meldet', checking: 'Prüft', warning: 'Hinweis', waiting: 'Wartet auf Quelle', rejected: 'Abgelehnt', stopped: 'Gestoppt', unmapped: 'Nicht zugeordnet',

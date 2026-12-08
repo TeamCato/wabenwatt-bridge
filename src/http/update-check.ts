@@ -2,6 +2,7 @@ import { VERSION } from '../version.ts';
 
 const RELEASES_URL = 'https://api.github.com/repos/TeamCato/wabenwatt-bridge/releases/latest';
 const DAY_MS = 24 * 60 * 60 * 1000;
+const RETRY_MS = 60 * 60 * 1000;
 
 export interface UpdateInfo {
   latest: string;
@@ -11,7 +12,7 @@ export interface UpdateInfo {
 /** Once a day, if enabled: is there a newer release? Never updates anything. */
 export class UpdateCheck {
   private info: UpdateInfo | null = null;
-  private checkedAt = 0;
+  private checkedAt = Number.NEGATIVE_INFINITY;
 
   current(): UpdateInfo | null {
     return this.info;
@@ -25,13 +26,18 @@ export class UpdateCheck {
         headers: { accept: 'application/vnd.github+json', 'user-agent': `wabenwatt-bridge/${VERSION}` },
         signal: AbortSignal.timeout(10_000),
       });
-      if (!response.ok) return;
+      if (!response.ok) return this.retrySoon(now);
       const body = (await response.json()) as { tag_name?: string; html_url?: string };
       const latest = body.tag_name?.replace(/^v/, '');
       this.info = latest && newer(latest, VERSION) ? { latest, url: body.html_url ?? '' } : null;
     } catch {
-      // Offline or GitHub down: try again tomorrow.
+      this.retrySoon(now);
     }
+  }
+
+  // Offline or GitHub down: try again in an hour, not tomorrow.
+  private retrySoon(now: number): void {
+    this.checkedAt = now - DAY_MS + RETRY_MS;
   }
 }
 

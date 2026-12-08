@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { DeviceCard } from '../components/DeviceCard.tsx';
+import { UpdateHint } from '../components/UpdateHint.tsx';
 import { SourceHealthIcon, sourceHealth } from '../components/SourcesPanel.tsx';
 import { Alert, Button, LinkButton, PageHeader } from '../components/ui.tsx';
 import { useI18n } from '../i18n/index.tsx';
@@ -14,16 +15,16 @@ export function GlobalBanners({ status }: { status: StatusView }) {
   return (
     <>
       {status.clientUnsupported && (
-        <Alert tone="error" className="flex flex-wrap items-center justify-between gap-3">
-          <span>{t('overview.clientUnsupported')}</span>
-          <Button variant="outline" onClick={() => void api.retryClient().then(refreshStatus)}>{t('overview.retry')}</Button>
-        </Alert>
+        <UpdateHint tone="error">
+          {t('overview.clientUnsupported')}{' '}
+          <button type="button" className="cursor-pointer underline" onClick={() => void api.retryClient().then(refreshStatus)}>{t('overview.retry')}</button>
+        </UpdateHint>
       )}
-      {status.update && (
-        <Alert tone="info">
-          {t('overview.update', { version: status.update.latest })}{' '}
+      {status.update && !status.clientUnsupported && (
+        <UpdateHint tone="info">
+          {t('overview.update', { version: status.update.latest, current: status.version })}{' '}
           <a href={status.update.url} target="_blank" rel="noreferrer">{t('overview.updateLink')}</a>
-        </Alert>
+        </UpdateHint>
       )}
     </>
   );
