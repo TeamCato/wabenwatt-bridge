@@ -39,6 +39,7 @@ export class Bridge {
   private readonly runtime = new Map<string, DeviceRuntime>();
   private readonly timers = new Map<string, { timer: NodeJS.Timeout; nextAt: number }>();
   private clientUnsupported = false;
+  private tokenInvalidListener: ((deviceId: string) => void) | null = null;
 
   constructor(store: ConfigStore, api: (config: Config) => WabenwattApi, log: Log) {
     this.store = store;
@@ -61,6 +62,11 @@ export class Bridge {
 
   get current(): Config {
     return this.config;
+  }
+
+  /** Called when Wabenwatt answers a report with 401, so a pairing can fetch the new token. */
+  onTokenInvalid(listener: ((deviceId: string) => void) | null): void {
+    this.tokenInvalidListener = listener;
   }
 
   get isClientUnsupported(): boolean {
@@ -120,12 +126,54 @@ export class Bridge {
     if (this.config.devices.some((d) => d.token === trimmed)) throw new UserError('token_known');
     const info = await this.whoami(trimmed);
     if (info.deviceType === 'site') throw new UserError('site_token');
-    const sites = new Set(this.config.devices.map((d) => d.info.siteId).filter(Boolean));
-    if (info.siteId && sites.size > 0 && !sites.has(info.siteId)) throw new UserError('other_site');
+    this.assertSameSite(info.siteId);
     const device: DeviceConfig = { id: randomUUID(), token: trimmed, info, mapping: null, enabled: true };
     await this.update((c) => ({ ...c, devices: [...c.devices, device] }));
     this.log({ level: 'info', event: 'device_added', deviceId: device.id, details: { type: info.deviceType, name: info.name } });
     return device;
+  }
+
+  /**
+   * A device handed over by a pairing (docs/70): matched by its Wabenwatt id,
+   * else by its token; a known device gets the new token, an unknown one is
+   * added unmapped. `adopted` marks devices a persistent pairing brought in on
+   * its own, shown as "new" until they are mapped.
+   */
+  async upsertLinkedDevice(wabenwattId: string, token: string, adopted: boolean): Promise<DeviceConfig> {
+    const info = await this.whoami(token);
+    if (info.deviceType === 'site') throw new UserError('site_token');
+    const existing = this.config.devices.find((d) => d.wabenwattId === wabenwattId || d.token === token);
+    if (existing) {
+      const next: DeviceConfig = { ...existing, token, info, wabenwattId };
+      await this.update((c) => ({ ...c, devices: c.devices.map((d) => (d.id === existing.id ? next : d)) }));
+      if (existing.token !== token) {
+        this.resetRuntime(existing.id);
+        this.reschedule();
+        this.log({ level: 'info', event: 'token_updated', deviceId: existing.id, details: { name: info.name } });
+      }
+      return next;
+    }
+    this.assertSameSite(info.siteId);
+    const device: DeviceConfig = {
+      id: randomUUID(),
+      token,
+      info,
+      mapping: null,
+      enabled: true,
+      wabenwattId,
+      adoptedAt: adopted ? Date.now() : null,
+    };
+    await this.update((c) => ({ ...c, devices: [...c.devices, device] }));
+    this.log({ level: 'info', event: 'device_added', deviceId: device.id, details: { type: info.deviceType, name: info.name, paired: true } });
+    return device;
+  }
+
+  /** One bridge serves one site (docs/68): devices and the pairing must agree. */
+  assertSameSite(siteId: string | null | undefined, options: { ignoreLink?: boolean } = {}): void {
+    if (!siteId) return;
+    const sites = new Set(this.config.devices.map((d) => d.info.siteId).filter(Boolean));
+    if (!options.ignoreLink && this.config.link && !this.config.link.revokedAt) sites.add(this.config.link.siteId);
+    if (sites.size > 0 && !sites.has(siteId)) throw new UserError('other_site');
   }
 
   async replaceToken(id: string, token: string): Promise<void> {
@@ -146,7 +194,7 @@ export class Bridge {
   async setMapping(id: string, mapping: Mapping | null): Promise<void> {
     this.device(id);
     if (mapping) this.validateMapping(mapping);
-    await this.update((c) => ({ ...c, devices: c.devices.map((d) => (d.id === id ? { ...d, mapping } : d)) }));
+    await this.update((c) => ({ ...c, devices: c.devices.map((d) => (d.id === id ? { ...d, mapping, adoptedAt: mapping ? null : d.adoptedAt } : d)) }));
     this.resetRuntime(id);
     this.log({ level: 'info', event: 'mapping_changed', deviceId: id });
     this.reschedule();
@@ -273,6 +321,8 @@ export class Bridge {
         failed: day.filter((o) => o.kind === 'failed').length,
       },
       nextReportInMs: timer ? Math.max(0, timer.nextAt - now) : null,
+      paired: Boolean(d.wabenwattId),
+      isNew: Boolean(d.adoptedAt) && !d.mapping,
     };
   }
 
@@ -352,6 +402,7 @@ export class Bridge {
     if (result.kind === 'rejected' && result.status === 401) {
       rt.stopped = 'token_invalid';
       this.log({ level: 'error', event: 'token_invalid', deviceId: device.id });
+      this.tokenInvalidListener?.(device.id);
       return;
     }
     if (result.kind === 'rejected' && result.status === 426) {

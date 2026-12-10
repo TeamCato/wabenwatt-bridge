@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { AddTokenForm } from '../components/AddTokenForm.tsx';
+import { PairingPanel } from '../components/PairingPanel.tsx';
 import { DeviceCard } from '../components/DeviceCard.tsx';
 import { MadeByTeamCato } from '../components/MadeByTeamCato.tsx';
 import { MappingEditor } from '../components/MappingEditor.tsx';
@@ -76,6 +77,11 @@ export function SetupPage({ status }: { status: StatusView }) {
           </Card>
         ))}
         <Card className="flex flex-col gap-3">
+          <h2 className="m-0 text-base font-semibold">{t('pairing.title')}</h2>
+          <PairingPanel pairing={status.pairing} link={status.link} />
+        </Card>
+        <Card className="flex flex-col gap-3">
+          <p className="m-0 text-[13px] text-muted">{t('pairing.orToken')}</p>
           <AddTokenForm />
           <a href="https://wabenwatt.de/devices" target="_blank" rel="noreferrer" className="text-sm">{t('setup.noDeviceYet')}</a>
         </Card>

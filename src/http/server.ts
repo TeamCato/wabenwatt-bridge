@@ -11,6 +11,7 @@ import { DRIVERS, getDriver } from '../drivers/registry.ts';
 import type { SourceCandidate } from '../drivers/types.ts';
 import type { LogRing } from '../log/ring.ts';
 import { Bridge, UserError } from '../runtime/bridge.ts';
+import type { Linker } from '../runtime/link.ts';
 import { testSource } from '../runtime/sources.ts';
 import { VERSION } from '../version.ts';
 import { UpdateCheck } from './update-check.ts';
@@ -20,12 +21,13 @@ const DISCOVERY_TIMEOUT_MS = 3_000;
 
 export interface ServerOptions {
   bridge: Bridge;
+  linker: Linker;
   logs: LogRing;
   webRoot: string | null;
 }
 
 export async function buildServer(options: ServerOptions): Promise<FastifyInstance> {
-  const { bridge, logs } = options;
+  const { bridge, linker, logs } = options;
   const sessions = new SessionStore();
   const updates = new UpdateCheck();
   const app = Fastify({ logger: false, bodyLimit: 256 * 1024 });
@@ -113,7 +115,24 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       clientUnsupported: bridge.isClientUnsupported,
       devices: bridge.deviceViews(),
       sources: bridge.sourceViews(),
+      link: linker.linkView,
+      pairing: linker.pairingView,
     };
+  });
+
+  // Pairing with Wabenwatt (docs/70 on wabenwatt.de).
+  app.post('/api/link/pairing', async () => linker.startPairing());
+  app.delete('/api/link/pairing', async () => {
+    linker.cancelPairing();
+    return { ok: true };
+  });
+  app.post('/api/link/sync', async () => {
+    await linker.sync();
+    return { ok: true, link: linker.linkView };
+  });
+  app.delete('/api/link', async () => {
+    await linker.unlink();
+    return { ok: true };
   });
 
   app.get('/api/drivers', async () =>
@@ -235,8 +254,12 @@ export async function buildServer(options: ServerOptions): Promise<FastifyInstan
       createdAt: new Date().toISOString(),
       config: {
         reportIntervalSeconds: config.reportIntervalSeconds,
+        // Never the bridge key (docs/70): only what helps debugging.
+        link: config.link
+          ? { persistent: config.link.key !== null, autoAdopt: config.link.autoAdopt, lastSyncAt: config.link.lastSyncAt, revoked: config.link.revokedAt !== null }
+          : null,
         sources: config.sources.map((s) => ({ driver: s.driver, enabled: s.enabled, address: getDriver(s.driver)?.describe(s.config) })),
-        devices: config.devices.map((d) => ({ type: d.info.deviceType, info: { ...d.info, siteId: undefined, siteName: undefined }, mapping: d.mapping, enabled: d.enabled })),
+        devices: config.devices.map((d) => ({ type: d.info.deviceType, info: { ...d.info, siteId: undefined, siteName: undefined }, mapping: d.mapping, enabled: d.enabled, paired: Boolean(d.wabenwattId) })),
       },
       devices: bridge.deviceViews().map((d) => ({ ...d, tokenHint: undefined })),
       sources: bridge.sourceViews().map((s) => ({ ...s, config: undefined })),
