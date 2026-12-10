@@ -1,6 +1,6 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
 import type {
-  BuildPreview, CandidateView, DriverView, LogEntryView, Mapping, StatusView, TestChannel, WhoAmI,
+  BuildPreview, CandidateView, DriverView, LogEntryView, Mapping, PairingView, StatusView, TestChannel, WhoAmI,
 } from '../../../src/shared.ts';
 
 export class ApiError extends Error {
@@ -54,6 +54,10 @@ export const api = {
   changePassword: (current: string, next: string) => request('POST', '/api/settings/password', { current, next }),
   retryClient: () => request('POST', '/api/client-unsupported/retry'),
   log: () => request<LogEntryView[]>('GET', '/api/log'),
+  startPairing: () => request<PairingView>('POST', '/api/link/pairing'),
+  cancelPairing: () => request('DELETE', '/api/link/pairing'),
+  syncLink: () => request('POST', '/api/link/sync'),
+  unlink: () => request('DELETE', '/api/link'),
 };
 
 export const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: true } } });

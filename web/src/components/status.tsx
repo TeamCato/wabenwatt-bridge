@@ -13,13 +13,14 @@ const STYLE: Record<DeviceStatus, { className: string; Icon: typeof CheckCircle2
   unmapped: { className: 'bg-gray-soft text-muted', Icon: CircleDashed },
 };
 
-export function StatusBadge({ status }: { status: DeviceStatus }) {
+// `isNew`: brought in by a persistent pairing and not mapped yet (docs/70).
+export function StatusBadge({ status, isNew = false }: { status: DeviceStatus; isNew?: boolean }) {
   const { t } = useI18n();
-  const { className, Icon } = STYLE[status];
+  const { className, Icon } = isNew ? { className: 'bg-blue-soft text-blue-text', Icon: CircleDashed } : STYLE[status];
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${className}`}>
       <Icon size={14} aria-hidden="true" />
-      {t(`status.${status}`)}
+      {isNew ? t('status.isNew') : t(`status.${status}`)}
     </span>
   );
 }

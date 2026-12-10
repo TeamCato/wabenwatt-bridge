@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { REPORT_INTERVAL, type Locale, type StatusView } from '../../../src/shared.ts';
+import { LinkSettings } from '../components/LinkSettings.tsx';
 import { Alert, Button, Card, Checkbox, Field, Input, PageHeader, Select } from '../components/ui.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { api, queryClient, refreshStatus } from '../lib/api.ts';
@@ -62,6 +63,8 @@ export function SettingsPage({ status }: { status: StatusView }) {
         <Checkbox id="update-check" label={t('settings.updateCheck')} checked={status.updateCheck} onChange={(v) => void save({ updateCheck: v })} />
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
       </Card>
+
+      <LinkSettings link={status.link} pairing={status.pairing} />
 
       <Card className="flex max-w-xl flex-col gap-4">
         <h2 className="m-0 text-base font-semibold">{t('settings.password')}</h2>

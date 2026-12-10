@@ -31,6 +31,25 @@ export const deviceSchema = z.object({
   info: whoAmISchema,
   mapping: mappingSchema.nullable(),
   enabled: z.boolean(),
+  // The device's id on Wabenwatt, known once it came through a pairing (docs/70).
+  wabenwattId: z.string().nullish(),
+  // Set when a persistent pairing brought the device in on its own; cleared
+  // with the first mapping, so the UI can say "new, not mapped yet".
+  adoptedAt: z.number().nullish(),
+});
+
+// The pairing with Wabenwatt (docs/70). `key` is the bridge key of a persistent
+// pairing, null for a one-time pairing. It is a secret like the tokens.
+export const linkSchema = z.object({
+  siteId: z.string(),
+  siteName: z.string(),
+  key: z.string().nullable(),
+  autoAdopt: z.boolean(),
+  pairedAt: z.number(),
+  lastSyncAt: z.number().nullable(),
+  revokedAt: z.number().nullable(),
+  // Where the pairing was confirmed, for the link to its management page.
+  webOrigin: z.string().nullish(),
 });
 
 export const sourceSchema = z.object({
@@ -54,11 +73,14 @@ export const configSchema = z.object({
   }),
   sources: z.array(sourceSchema),
   devices: z.array(deviceSchema),
+  // Optional with a default: older files without it load unchanged.
+  link: linkSchema.nullable().default(null),
 });
 
 export type Config = z.infer<typeof configSchema>;
 export type SourceConfig = z.infer<typeof sourceSchema>;
 export type DeviceConfig = z.infer<typeof deviceSchema>;
+export type LinkConfig = z.infer<typeof linkSchema>;
 
 export function defaultConfig(env: NodeJS.ProcessEnv = process.env): Config {
   return {
@@ -75,5 +97,6 @@ export function defaultConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     sources: [],
     devices: [],
+    link: null,
   };
 }

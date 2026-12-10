@@ -4,6 +4,7 @@ import { defaultConfig } from '../config/schema.ts';
 import { MemoryConfigStore } from '../config/store.ts';
 import { LogRing } from '../log/ring.ts';
 import { Bridge } from '../runtime/bridge.ts';
+import { Linker } from '../runtime/link.ts';
 import { buildServer } from './server.ts';
 import { newer } from './update-check.ts';
 
@@ -14,7 +15,13 @@ async function app() {
     report: async () => ({ kind: 'ok' as const, status: 204 }),
   }), logs.log);
   await bridge.start();
-  return { server: await buildServer({ bridge, logs, webRoot: null }), bridge };
+  const linker = new Linker(bridge, () => ({
+    startPairing: async () => ({ kind: 'failed' as const, message: 'offline' }),
+    pollPairing: async () => ({ kind: 'gone' as const }),
+    linkedDevices: async () => ({ kind: 'revoked' as const }),
+    linkedToken: async () => ({ kind: 'revoked' as const }),
+  }), logs.log);
+  return { server: await buildServer({ bridge, linker, logs, webRoot: null }), bridge };
 }
 
 describe('server', () => {
