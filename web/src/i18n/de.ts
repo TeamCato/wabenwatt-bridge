@@ -50,6 +50,8 @@ export const de = {
     site: 'Standort „{name}“ · meldet an wabenwatt.de',
     allGood: 'Alles meldet · {n} Geräte',
     needsYou: '{ok} von {n} Geräten melden · {bad} braucht dich',
+    somePaused: '{n} pausiert',
+    allPaused: 'Alle Geräte sind pausiert',
     nothing: 'Noch nichts eingerichtet',
     lastReport: 'Letzter Report {ago} · Takt {interval} s',
     noReportYet: 'Noch kein Report gesendet · Takt {interval} s',
@@ -75,7 +77,7 @@ export const de = {
     kept: 'Einstellungen und Tokens liegen im Datenordner und bleiben erhalten.',
   },
   status: {
-    reporting: 'Meldet', checking: 'Prüft', warning: 'Hinweis', waiting: 'Wartet auf Quelle', rejected: 'Abgelehnt', stopped: 'Gestoppt', unmapped: 'Nicht zugeordnet', isNew: 'Neu, noch nicht zugeordnet',
+    reporting: 'Meldet', checking: 'Prüft', warning: 'Hinweis', waiting: 'Wartet auf Quelle', rejected: 'Abgelehnt', stopped: 'Gestoppt', unmapped: 'Nicht zugeordnet', paused: 'Pausiert', isNew: 'Neu, noch nicht zugeordnet',
   },
   deviceType: { plant: 'Anlage', battery: 'Hausspeicher', meter: 'Zähler', site: 'Standort' },
   plantKind: { plugin: 'Steckersolar', installed: 'fest installiert' },

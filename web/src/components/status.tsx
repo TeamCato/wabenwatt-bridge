@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, CircleDashed, Loader2, OctagonX, PauseCircle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleDashed, Clock, Loader2, OctagonX, PauseCircle, XCircle } from 'lucide-react';
 import type { CheckResult, DeviceStatus } from '../../../src/shared.ts';
 import { useI18n } from '../i18n/index.tsx';
 
@@ -7,20 +7,22 @@ const STYLE: Record<DeviceStatus, { className: string; Icon: typeof CheckCircle2
   reporting: { className: 'bg-green-soft text-green-text', Icon: CheckCircle2 },
   checking: { className: 'bg-blue-soft text-blue-text', Icon: Loader2 },
   warning: { className: 'bg-honey-soft text-honey-text', Icon: AlertTriangle },
-  waiting: { className: 'bg-gray-soft text-muted', Icon: PauseCircle },
+  waiting: { className: 'bg-gray-soft text-muted', Icon: Clock },
   rejected: { className: 'bg-red-soft text-red-text', Icon: XCircle },
   stopped: { className: 'bg-red-soft text-red-text', Icon: OctagonX },
   unmapped: { className: 'bg-gray-soft text-muted', Icon: CircleDashed },
+  paused: { className: 'bg-gray-soft text-muted', Icon: PauseCircle },
 };
 
 // `isNew`: brought in by a persistent pairing and not mapped yet (docs/70).
 export function StatusBadge({ status, isNew = false }: { status: DeviceStatus; isNew?: boolean }) {
   const { t } = useI18n();
-  const { className, Icon } = isNew ? { className: 'bg-blue-soft text-blue-text', Icon: CircleDashed } : STYLE[status];
+  const showNew = isNew && status === 'unmapped';
+  const { className, Icon } = showNew ? { className: 'bg-blue-soft text-blue-text', Icon: CircleDashed } : STYLE[status];
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${className}`}>
       <Icon size={14} aria-hidden="true" />
-      {isNew ? t('status.isNew') : t(`status.${status}`)}
+      {showNew ? t('status.isNew') : t(`status.${status}`)}
     </span>
   );
 }

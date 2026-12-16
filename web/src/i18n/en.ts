@@ -54,6 +54,8 @@ export const en: Dict = {
     site: 'Site “{name}” · reporting to wabenwatt.de',
     allGood: 'Everything reports · {n} devices',
     needsYou: '{ok} of {n} devices report · {bad} needs you',
+    somePaused: '{n} paused',
+    allPaused: 'All devices are paused',
     nothing: 'Nothing set up yet',
     lastReport: 'Last report {ago} · every {interval} s',
     noReportYet: 'No report sent yet · every {interval} s',
@@ -79,7 +81,7 @@ export const en: Dict = {
     kept: 'Settings and tokens live in the data folder and are kept.',
   },
   status: {
-    reporting: 'Reporting', checking: 'Checking', warning: 'Warning', waiting: 'Waiting for source', rejected: 'Rejected', stopped: 'Stopped', unmapped: 'Not mapped', isNew: 'New, not mapped yet',
+    reporting: 'Reporting', checking: 'Checking', warning: 'Warning', waiting: 'Waiting for source', rejected: 'Rejected', stopped: 'Stopped', unmapped: 'Not mapped', paused: 'Paused', isNew: 'New, not mapped yet',
   },
   deviceType: { plant: 'Plant', battery: 'Home battery', meter: 'Meter', site: 'Site' },
   plantKind: { plugin: 'plug-in solar', installed: 'fixed installation' },
