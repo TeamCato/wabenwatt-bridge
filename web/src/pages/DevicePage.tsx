@@ -4,11 +4,12 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { MappingEditor } from '../components/MappingEditor.tsx';
 import { StatusBadge } from '../components/status.tsx';
-import { Alert, Button, Card, Field, Input } from '../components/ui.tsx';
+import { Alert, Button, Card, Field, Input, LinkButton } from '../components/ui.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { api, refreshStatus } from '../lib/api.ts';
 import { deviceTypeLabel } from '../lib/devices.ts';
 import { errorText } from '../lib/format.ts';
+import { addDevicePath } from './AddDevicePage.tsx';
 
 export function DevicePage({ status }: { status: StatusView }) {
   const { t } = useI18n();
@@ -57,6 +58,12 @@ export function DevicePage({ status }: { status: StatusView }) {
         </div>
         <StatusBadge status={device.status} />
       </header>
+      {device.mapping === null && (
+        <Alert tone="info" className="flex flex-wrap items-center justify-between gap-3">
+          <span>{t('add.notReporting')}</span>
+          <LinkButton to={addDevicePath(device, status)} variant="dark">{t('add.setUp')}</LinkButton>
+        </Alert>
+      )}
       {!device.enabled && <Alert tone="info">{t('devices.paused')}</Alert>}
       {device.status === 'stopped' && <Alert tone="error">{t('wabenwattError.PLANT_TOKEN_INVALID')}</Alert>}
 

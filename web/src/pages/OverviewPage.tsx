@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { DeviceCard } from '../components/DeviceCard.tsx';
@@ -41,7 +41,18 @@ export function OverviewPage({ status }: { status: StatusView }) {
 
   return (
     <>
-      <PageHeader title={t('overview.title')} text={siteName ? t('overview.site', { name: siteName }) : t('app.tagline')} />
+      <PageHeader
+        title={t('overview.title')}
+        text={siteName ? t('overview.site', { name: siteName }) : t('app.tagline')}
+        actions={
+          devices.length > 0 && (
+            <LinkButton to="/add">
+              <Plus size={16} aria-hidden="true" />
+              {t('devices.add')}
+            </LinkButton>
+          )
+        }
+      />
       <GlobalBanners status={status} />
       {!status.setupCompleted && (
         <Alert tone="info" className="flex flex-wrap items-center justify-between gap-3">
@@ -71,7 +82,7 @@ export function OverviewPage({ status }: { status: StatusView }) {
       {devices.length === 0 ? (
         <Alert tone="info" className="flex flex-wrap items-center justify-between gap-3">
           <span>{t('overview.nothing')}</span>
-          <LinkButton to="/devices" variant="primary">{t('devices.add')}</LinkButton>
+          <LinkButton to="/add" variant="primary">{t('devices.add')}</LinkButton>
         </Alert>
       ) : (
         <section aria-label={t('nav.devices')} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
