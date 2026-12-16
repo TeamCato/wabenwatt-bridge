@@ -124,6 +124,28 @@ export interface DeviceView {
   sparkline: number[];
   counts24h: { ok: number; rejected: number; failed: number };
   nextReportInMs: number | null;
+  /** Came in through a pairing (docs/70). */
+  paired: boolean;
+  /** Brought in by a persistent pairing and not mapped yet. */
+  isNew: boolean;
+}
+
+// A pairing in progress (docs/70-bridge-pairing.md on wabenwatt.de).
+export type PairingView =
+  | { phase: 'idle' }
+  | { phase: 'starting' }
+  | { phase: 'waiting'; userCode: string; verifyUrl: string; verifyUrlComplete: string; expiresAt: number }
+  | { phase: 'done'; siteName: string; count: number; persistent: boolean }
+  | { phase: 'ended'; reason: 'gone' | 'expired' | 'failed'; code: string | null };
+
+export interface LinkView {
+  siteName: string;
+  persistent: boolean;
+  autoAdopt: boolean;
+  pairedAt: number;
+  lastSyncAt: number | null;
+  revoked: boolean;
+  manageUrl: string;
 }
 
 
@@ -137,6 +159,8 @@ export interface StatusView {
   clientUnsupported: boolean;
   devices: DeviceView[];
   sources: SourceView[];
+  link: LinkView | null;
+  pairing: PairingView;
 }
 
 export interface DriverView {

@@ -20,7 +20,7 @@ export function DeviceCard({ device, sources }: { device: DeviceView; sources: S
           <span className="truncate text-base font-semibold">{device.info.name}</span>
           <span className="text-[13px] text-muted">{deviceTypeLabel(device, t)}</span>
         </div>
-        <StatusBadge status={device.status} />
+        <StatusBadge status={device.status} isNew={device.isNew} />
       </div>
       <div className="flex items-baseline gap-2">
         <span className="text-3xl font-bold tracking-tight">{value}</span>

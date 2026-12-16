@@ -7,7 +7,7 @@ Reports the devices in your home network to [wabenwatt.de](https://wabenwatt.de)
 ## What it does
 
 - **Sources:** evcc, Fronius (Solar API), Marstek local (Open API, UDP), Marstek via hm2mqtt, Zendure SolarFlow (zenSDK), APsystems EZ1 (local), OpenDTU, Deye/Solarman (logger web page), Shelly (Gen1–3, plug/PM/EM/3EM), Tasmota (plug, SML reading head), any HTTP JSON URL, any MQTT topic. Shelly, Zendure and Marstek are found on the home network automatically.
-- **Devices:** Paste the token of each Wabenwatt device (plant, home battery, meter). The bridge checks it with wabenwatt.de and suggests matching values.
+- **Devices:** Pair the bridge with wabenwatt.de: it shows a code, you confirm it on wabenwatt.de/bridge and the bridge fetches the tokens itself. With a persistent pairing it also picks up new devices and new tokens of that site every 10 minutes. Pasting the token of each device still works. The bridge checks every token with wabenwatt.de and suggests matching values.
 - **Checks:** battery sign (derived from the charge level), frozen values, stale sources, wrong plant type. Every warning says what to do.
 - **Data-frugal:** no history on disk, only one hour in memory. It sends only what wabenwatt.de receives anyway.
 
@@ -46,7 +46,7 @@ Settings and tokens live in the data volume and are kept.
 
 ## Security
 
-The configuration holds your device tokens, so the web UI is protected by a local password. Do not expose port 8099 to the internet.
+The configuration holds your device tokens and, after a persistent pairing, the bridge key (it can list the devices of one site and fetch their report tokens, nothing else). The web UI is therefore protected by a local password. The diagnostics download leaves both out. To cut a bridge off, disconnect it on wabenwatt.de under Sites. Do not expose port 8099 to the internet.
 
 ## Develop
 

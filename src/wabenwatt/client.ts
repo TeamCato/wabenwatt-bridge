@@ -31,6 +31,65 @@ export interface WabenwattApi {
   report(token: string, body: ReportBody, driver: string | null): Promise<ReportResult>;
 }
 
+export type LinkedDeviceType = 'plant' | 'battery' | 'meter';
+
+export type StartPairingResult =
+  | { kind: 'ok'; deviceCode: string; userCode: string; verifyUrl: string; verifyUrlComplete: string; expiresIn: number; interval: number }
+  | { kind: 'rejected'; status: number; code: string | null; message: string | null }
+  | { kind: 'failed'; message: string };
+
+export type PollPairingResult =
+  | { kind: 'pending' }
+  | { kind: 'slow_down' }
+  | { kind: 'gone' }
+  | {
+      kind: 'approved';
+      site: { id: string; name: string };
+      devices: { id: string; deviceType: LinkedDeviceType; name: string; token: string }[];
+      bridgeKey: string | null;
+    }
+  | { kind: 'failed'; message: string };
+
+export type LinkedDevicesResult =
+  | { kind: 'ok'; site: { id: string; name: string }; autoAdopt: boolean; devices: { id: string; deviceType: LinkedDeviceType; name: string; tokenHint: string | null }[] }
+  | { kind: 'revoked' }
+  | { kind: 'failed'; message: string };
+
+export type LinkedTokenResult =
+  | { kind: 'ok'; token: string }
+  | { kind: 'revoked' }
+  | { kind: 'not_found' }
+  | { kind: 'hidden' }
+  | { kind: 'failed'; message: string };
+
+/** Pairing with Wabenwatt and the bridge key of a persistent pairing (docs/70). */
+export interface WabenwattLinkApi {
+  startPairing(): Promise<StartPairingResult>;
+  pollPairing(deviceCode: string): Promise<PollPairingResult>;
+  linkedDevices(key: string): Promise<LinkedDevicesResult>;
+  linkedToken(key: string, deviceId: string): Promise<LinkedTokenResult>;
+}
+
+const deviceTypeSchema = z.enum(['plant', 'battery', 'meter']);
+const startResponse = z.object({
+  deviceCode: z.string(),
+  userCode: z.string(),
+  verifyUrl: z.string(),
+  verifyUrlComplete: z.string(),
+  expiresIn: z.number(),
+  interval: z.number(),
+});
+const approvedResponse = z.object({
+  site: z.object({ id: z.string(), name: z.string() }),
+  devices: z.array(z.object({ id: z.string(), deviceType: deviceTypeSchema, name: z.string(), token: z.string() })),
+  bridgeKey: z.string().nullable(),
+});
+const linkedDevicesResponse = z.object({
+  site: z.object({ id: z.string(), name: z.string() }),
+  autoAdopt: z.boolean(),
+  devices: z.array(z.object({ id: z.string(), deviceType: deviceTypeSchema, name: z.string(), tokenHint: z.string().nullable() })),
+});
+
 export interface WabenwattClientOptions {
   reportUrl: string;
   apiUrl: string;
@@ -42,7 +101,7 @@ export interface WabenwattClientOptions {
  * X-Wabenwatt-Client marker (docs/43, docs/63); the User-Agent also names
  * the driver, so the admin sees which source a report came from.
  */
-export class WabenwattClient implements WabenwattApi {
+export class WabenwattClient implements WabenwattApi, WabenwattLinkApi {
   private readonly options: WabenwattClientOptions;
   private readonly fetchImpl: typeof fetch;
 
@@ -84,6 +143,70 @@ export class WabenwattClient implements WabenwattApi {
     const text = await response.text().catch(() => '');
     const { code, message } = parseError(text);
     return { kind: 'rejected', status: response.status, code, message };
+  }
+
+  async startPairing(): Promise<StartPairingResult> {
+    const response = await this.call('/api/v1/bridge/pairings', { method: 'POST', body: { clientVersion: VERSION } });
+    if ('failed' in response) return { kind: 'failed', message: response.failed };
+    if (response.status !== 201) {
+      const { code, message } = parseError(await response.text().catch(() => ''));
+      return { kind: 'rejected', status: response.status, code, message };
+    }
+    const parsed = startResponse.safeParse(await response.json().catch(() => null));
+    return parsed.success ? { kind: 'ok', ...parsed.data } : { kind: 'failed', message: 'unexpected pairing response' };
+  }
+
+  async pollPairing(deviceCode: string): Promise<PollPairingResult> {
+    const response = await this.call('/api/v1/bridge/pairings/poll', { method: 'POST', body: { deviceCode } });
+    if ('failed' in response) return { kind: 'failed', message: response.failed };
+    if (response.status === 202) return { kind: 'pending' };
+    if (response.status === 429) return { kind: 'slow_down' };
+    if (response.status === 410) return { kind: 'gone' };
+    if (!response.ok) return { kind: 'failed', message: `HTTP ${response.status}` };
+    const parsed = approvedResponse.safeParse(await response.json().catch(() => null));
+    return parsed.success ? { kind: 'approved', ...parsed.data } : { kind: 'failed', message: 'unexpected pairing response' };
+  }
+
+  async linkedDevices(key: string): Promise<LinkedDevicesResult> {
+    const response = await this.call('/api/v1/bridge/devices', { key });
+    if ('failed' in response) return { kind: 'failed', message: response.failed };
+    if (response.status === 401) return { kind: 'revoked' };
+    if (!response.ok) return { kind: 'failed', message: `HTTP ${response.status}` };
+    const parsed = linkedDevicesResponse.safeParse(await response.json().catch(() => null));
+    return parsed.success ? { kind: 'ok', ...parsed.data } : { kind: 'failed', message: 'unexpected device list' };
+  }
+
+  async linkedToken(key: string, deviceId: string): Promise<LinkedTokenResult> {
+    const response = await this.call(`/api/v1/bridge/devices/${encodeURIComponent(deviceId)}/token`, { method: 'POST', key });
+    if ('failed' in response) return { kind: 'failed', message: response.failed };
+    if (response.status === 401) return { kind: 'revoked' };
+    if (response.status === 404) return { kind: 'not_found' };
+    if (response.status === 409) return { kind: 'hidden' };
+    if (!response.ok) return { kind: 'failed', message: `HTTP ${response.status}` };
+    const parsed = z.object({ token: z.string() }).safeParse(await response.json().catch(() => null));
+    return parsed.success ? { kind: 'ok', token: parsed.data.token } : { kind: 'failed', message: 'unexpected token response' };
+  }
+
+  private async call(
+    path: string,
+    options: { method?: 'GET' | 'POST'; body?: unknown; key?: string },
+  ): Promise<Response | { failed: string }> {
+    const headers: Record<string, string> = {
+      'user-agent': `wabenwatt-bridge/${VERSION}`,
+      'x-wabenwatt-client': `wabenwatt-bridge/${VERSION}`,
+    };
+    if (options.key) headers['authorization'] = `Bearer ${options.key}`;
+    if (options.body !== undefined) headers['content-type'] = 'application/json';
+    try {
+      return await this.fetchImpl(new URL(path, this.options.apiUrl), {
+        method: options.method ?? 'GET',
+        headers,
+        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+    } catch (error) {
+      return { failed: errorMessage(error) };
+    }
   }
 
   private headers(token: string, driver: string | null): Record<string, string> {
