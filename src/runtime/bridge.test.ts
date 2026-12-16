@@ -74,6 +74,26 @@ describe('Bridge', () => {
     await bridge.stop();
   });
 
+  it('shows a paused device as paused, whatever happened before, and sends nothing', async () => {
+    const { bridge, api } = await setup();
+    const d = await bridge.addDevice('wbw_plant_token');
+    await bridge.setDeviceEnabled(d.id, false);
+    assert.equal(bridge.deviceViews()[0]?.status, 'paused');
+
+    await bridge.setMapping(d.id, bridge.suggest(d.id));
+    await bridge.setDeviceEnabled(d.id, true);
+    api.next = { kind: 'rejected', status: 401, code: 'PLANT_TOKEN_INVALID', message: null };
+    await bridge.tick(d.id);
+    await bridge.setDeviceEnabled(d.id, false);
+    await bridge.tick(d.id);
+    assert.equal(bridge.deviceViews()[0]?.status, 'paused');
+    assert.equal(api.reports.length, 1);
+
+    await bridge.setDeviceEnabled(d.id, true);
+    assert.equal(bridge.deviceViews()[0]?.status, 'stopped');
+    await bridge.stop();
+  });
+
   it('refuses to remove a source a mapping still uses', async () => {
     const { bridge } = await setup();
     const d = await bridge.addDevice('wbw_plant_token');

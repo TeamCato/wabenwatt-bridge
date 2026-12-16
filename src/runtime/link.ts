@@ -61,7 +61,7 @@ export class Linker {
   start(): void {
     this.target.onTokenInvalid(() => {
       // A rotated token: fetch the new one now instead of in up to 10 minutes.
-      if (this.clock.now() - this.lastSyncStartedAt >= MIN_SYNC_GAP_MS) void this.sync();
+      if (this.clock.now() - this.lastSyncStartedAt >= MIN_SYNC_GAP_MS) void this.syncInBackground();
     });
     this.scheduleSync(5_000);
   }
@@ -222,12 +222,23 @@ export class Linker {
     this.log({ level: 'info', event: 'unlinked' });
   }
 
-  /** Brings the devices in step with the bridge key; no-op without one. */
+  /**
+   * Brings the devices in step with the bridge key; no-op without one. Rejects
+   * when something could not be fetched, so the UI never calls that a success.
+   */
   sync(): Promise<void> {
     this.syncing ??= this.runSync().finally(() => {
       this.syncing = null;
     });
     return this.syncing;
+  }
+
+  private async syncInBackground(): Promise<void> {
+    try {
+      await this.sync();
+    } catch (error) {
+      this.log({ level: 'warn', event: 'link_sync_failed', details: { message: error instanceof Error ? error.message : String(error) } });
+    }
   }
 
   private async runSync(): Promise<void> {
@@ -240,10 +251,9 @@ export class Linker {
       await this.markRevoked();
       return;
     }
-    if (list.kind === 'failed') {
-      this.log({ level: 'warn', event: 'link_sync_failed', details: { message: list.message } });
-      return;
-    }
+    if (list.kind === 'failed') throw new UserError('wabenwatt_unreachable', list.message);
+    // One device that fails does not keep the others from syncing.
+    let failure: unknown = null;
     const known = new Map(this.target.current.devices.filter((d) => d.wabenwattId).map((d) => [d.wabenwattId!, d]));
     for (const remote of list.devices) {
       const local = known.get(remote.id);
@@ -255,17 +265,20 @@ export class Linker {
       }
       if (token.kind !== 'ok') {
         this.log({ level: 'warn', event: 'link_token_failed', details: { device: remote.name, result: token.kind } });
+        if (token.kind === 'failed') failure ??= new UserError('wabenwatt_unreachable', token.message);
         continue;
       }
       try {
         await this.target.upsertLinkedDevice(remote.id, token.token, !local);
       } catch (error) {
         this.log({ level: 'warn', event: 'link_device_failed', details: { device: remote.name, message: String(error) } });
+        failure ??= error;
       }
     }
     await this.target.update((c) =>
       c.link ? { ...c, link: { ...c.link, siteName: list.site.name, autoAdopt: list.autoAdopt, lastSyncAt: this.clock.now() } } : c,
     );
+    if (failure) throw failure;
   }
 
   private async markRevoked(): Promise<void> {
@@ -277,9 +290,7 @@ export class Linker {
     if (this.syncTimer) this.clock.clearTimeout(this.syncTimer);
     this.syncTimer = this.clock.setTimeout(() => {
       this.syncTimer = null;
-      void this.sync()
-        .catch((error) => this.log({ level: 'error', event: 'link_sync_failed', details: { message: String(error) } }))
-        .finally(() => this.scheduleSync(SYNC_INTERVAL_MS));
+      void this.syncInBackground().finally(() => this.scheduleSync(SYNC_INTERVAL_MS));
     }, ms);
   }
 }

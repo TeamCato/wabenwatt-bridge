@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, PauseCircle, Plus } from 'lucide-react';
 import { Link } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { DeviceCard } from '../components/DeviceCard.tsx';
@@ -35,13 +35,35 @@ export function OverviewPage({ status }: { status: StatusView }) {
   const devices = status.devices;
   const attention = devices.filter(needsAttention);
   const okCount = devices.filter((d) => d.status === 'reporting' || d.status === 'checking').length;
+  const pausedCount = devices.filter((d) => d.status === 'paused').length;
+  const activeCount = devices.length - pausedCount;
+  const allPaused = activeCount === 0;
+  const summary = allPaused
+    ? t('overview.allPaused')
+    : [
+        attention.length ? t('overview.needsYou', { ok: okCount, n: activeCount, bad: attention.length }) : t('overview.allGood', { n: activeCount }),
+        pausedCount > 0 && t('overview.somePaused', { n: pausedCount }),
+      ]
+        .filter(Boolean)
+        .join(' · ');
   const last = devices.reduce<number | null>((acc, d) => (d.lastReport?.kind === 'ok' && (acc === null || d.lastReport.at > acc) ? d.lastReport.at : acc), null);
   const siteName = devices.find((d) => d.info.siteName)?.info.siteName;
   const first = attention[0];
 
   return (
     <>
-      <PageHeader title={t('overview.title')} text={siteName ? t('overview.site', { name: siteName }) : t('app.tagline')} />
+      <PageHeader
+        title={t('overview.title')}
+        text={siteName ? t('overview.site', { name: siteName }) : t('app.tagline')}
+        actions={
+          devices.length > 0 && (
+            <LinkButton to="/add">
+              <Plus size={16} aria-hidden="true" />
+              {t('devices.add')}
+            </LinkButton>
+          )
+        }
+      />
       <GlobalBanners status={status} />
       {!status.setupCompleted && (
         <Alert tone="info" className="flex flex-wrap items-center justify-between gap-3">
@@ -53,13 +75,11 @@ export function OverviewPage({ status }: { status: StatusView }) {
       {devices.length > 0 && (
         <section
           aria-label={t('overview.statusLabel')}
-          className={`flex flex-wrap items-center gap-4 rounded-2xl border px-5 py-4 ${attention.length ? 'border-honey-line bg-honey-soft' : 'border-line bg-green-soft'}`}
+          className={`flex flex-wrap items-center gap-4 rounded-2xl border px-5 py-4 ${attention.length ? 'border-honey-line bg-honey-soft' : allPaused ? 'border-line bg-gray-soft' : 'border-line bg-green-soft'}`}
         >
-          {attention.length ? <AlertTriangle className="text-honey-text" aria-hidden="true" /> : <CheckCircle2 className="text-green-text" aria-hidden="true" />}
+          {attention.length ? <AlertTriangle className="text-honey-text" aria-hidden="true" /> : allPaused ? <PauseCircle className="text-muted" aria-hidden="true" /> : <CheckCircle2 className="text-green-text" aria-hidden="true" />}
           <div className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-            <strong className="text-base">
-              {attention.length ? t('overview.needsYou', { ok: okCount, n: devices.length, bad: attention.length }) : t('overview.allGood', { n: devices.length })}
-            </strong>
+            <strong className="text-base">{summary}</strong>
             <span className="text-sm text-muted">
               {last === null ? t('overview.noReportYet', { interval: status.reportIntervalSeconds }) : t('overview.lastReport', { ago: formatAgo(last, t), interval: status.reportIntervalSeconds })}
             </span>
@@ -71,7 +91,7 @@ export function OverviewPage({ status }: { status: StatusView }) {
       {devices.length === 0 ? (
         <Alert tone="info" className="flex flex-wrap items-center justify-between gap-3">
           <span>{t('overview.nothing')}</span>
-          <LinkButton to="/devices" variant="primary">{t('devices.add')}</LinkButton>
+          <LinkButton to="/add" variant="primary">{t('devices.add')}</LinkButton>
         </Alert>
       ) : (
         <section aria-label={t('nav.devices')} className="grid grid-cols-1 gap-4 lg:grid-cols-2">

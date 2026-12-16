@@ -13,7 +13,7 @@ import type {
   WabenwattLinkApi,
   WhoAmIResult,
 } from '../wabenwatt/client.ts';
-import { Bridge } from './bridge.ts';
+import { Bridge, UserError } from './bridge.ts';
 import { Linker, type Clock } from './link.ts';
 
 class FakeApi implements WabenwattApi, WabenwattLinkApi {
@@ -28,6 +28,7 @@ class FakeApi implements WabenwattApi, WabenwattLinkApi {
   remote: LinkedDevicesResult = { kind: 'ok', site: { id: 'site-1', name: 'Zuhause' }, autoAdopt: true, devices: [] };
   tokens: Record<string, string> = {};
   tokenFetches: string[] = [];
+  unreachable = new Set<string>();
   reports: ReportResult = { kind: 'ok', status: 204 };
 
   async whoami(token: string): Promise<WhoAmIResult> {
@@ -55,6 +56,7 @@ class FakeApi implements WabenwattApi, WabenwattLinkApi {
   }
   async linkedToken(_key: string, id: string): Promise<LinkedTokenResult> {
     this.tokenFetches.push(id);
+    if (this.unreachable.has(id)) return { kind: 'failed', message: 'fetch failed' };
     const token = this.tokens[id];
     return token ? { kind: 'ok', token } : { kind: 'not_found' };
   }
@@ -198,6 +200,48 @@ describe('Linker', () => {
     api.remote = { kind: 'ok', site: { id: 'site-1', name: 'Zuhause' }, autoAdopt: false, devices: [] };
     await linker.sync();
     assert.equal(api.tokenFetches.length, 0, 'a revoked link is not used again');
+    await bridge.stop();
+  });
+
+  it('rejects a sync when wabenwatt.de cannot be reached, but not in the background', async () => {
+    const { api, clock, bridge, linker } = await setup();
+    await linker.startPairing();
+    api.polls.push(approved('wbb_key'));
+    await linker.poll();
+    const unreachable = (e: UserError) => e.code === 'wabenwatt_unreachable';
+
+    api.remote = { kind: 'failed', message: 'fetch failed' };
+    await assert.rejects(linker.sync(), unreachable);
+    assert.equal(linker.linkView?.lastSyncAt, null);
+
+    linker.start();
+    const scheduled = clock.pending.at(-1)!;
+    clock.clearTimeout(scheduled.timer);
+    scheduled.fn();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(clock.pending.length > 0, 'the next sync is scheduled');
+    linker.stop();
+    await bridge.stop();
+  });
+
+  it('syncs the other devices when one token cannot be fetched, and still reports the failure', async () => {
+    const { api, bridge, linker } = await setup();
+    await linker.startPairing();
+    api.polls.push(approved('wbb_key'));
+    await linker.poll();
+    api.remote = {
+      kind: 'ok',
+      site: { id: 'site-1', name: 'Zuhause' },
+      autoAdopt: true,
+      devices: [
+        { id: 'dev-offline', deviceType: 'meter', name: 'Zähler', tokenHint: null },
+        { id: 'dev-balcony', deviceType: 'plant', name: 'Balkon', tokenHint: null },
+      ],
+    };
+    api.tokens = { 'dev-balcony': 'wbw_balcony' };
+    api.unreachable.add('dev-offline');
+    await assert.rejects(linker.sync(), (e: UserError) => e.code === 'wabenwatt_unreachable');
+    assert.ok(bridge.current.devices.some((d) => d.info.name === 'Balkon'));
     await bridge.stop();
   });
 

@@ -61,6 +61,8 @@ function Candidate({ candidate, onAdded }: { candidate: CandidateView; onAdded: 
   );
 }
 
+export const ADD_SOURCE_ID = 'add-source';
+
 const PREVIEW = 4;
 
 /**
@@ -163,6 +165,8 @@ export function SourcesPanel({ sources, newPath, showExisting = true, foldFinds 
         </section>
       )}
 
+      {/* Target of "Quelle hinzufügen" on the sources page. */}
+      <div id={ADD_SOURCE_ID} className="flex scroll-mt-6 flex-col gap-7">
       <Discovery folded={foldFinds && sources.length > 0} />
 
       <section aria-labelledby="manual-h" className="flex flex-col gap-2.5">
@@ -176,6 +180,7 @@ export function SourcesPanel({ sources, newPath, showExisting = true, foldFinds 
           ))}
         </div>
       </section>
+      </div>
     </div>
   );
 }

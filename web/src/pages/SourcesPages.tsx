@@ -1,11 +1,11 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { StatusView } from '../../../src/shared.ts';
 import { normalizePath, type PathPart } from '../../../src/drivers/json-pick.ts';
 import { JsonPicker } from '../components/JsonPicker.tsx';
 import { SourceForm } from '../components/SourceForm.tsx';
-import { SourceHealthIcon, SourcesPanel, sourceHealth } from '../components/SourcesPanel.tsx';
+import { ADD_SOURCE_ID, SourceHealthIcon, SourcesPanel, sourceHealth } from '../components/SourcesPanel.tsx';
 import { Alert, Button, Card, PageHeader } from '../components/ui.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { api, refreshStatus, useDrivers } from '../lib/api.ts';
@@ -24,7 +24,18 @@ export function SourcesPage({ status }: { status: StatusView }) {
   const { t } = useI18n();
   return (
     <>
-      <PageHeader title={t('sources.title')} text={t('sources.text')} />
+      <PageHeader
+        title={t('sources.title')}
+        text={t('sources.text')}
+        actions={
+          status.sources.length > 0 && (
+            <Button variant="primary" onClick={() => document.getElementById(ADD_SOURCE_ID)?.scrollIntoView({ behavior: 'smooth' })}>
+              <Plus size={16} aria-hidden="true" />
+              {t('sources.add')}
+            </Button>
+          )
+        }
+      />
       <SourcesPanel sources={status.sources} newPath={(d) => `/sources/new/${d}`} />
     </>
   );

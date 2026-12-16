@@ -48,7 +48,7 @@ export interface Mapping {
   soc?: Term[];
 }
 
-export type DeviceStatus = 'reporting' | 'checking' | 'warning' | 'waiting' | 'rejected' | 'stopped' | 'unmapped';
+export type DeviceStatus = 'reporting' | 'checking' | 'warning' | 'waiting' | 'rejected' | 'stopped' | 'unmapped' | 'paused';
 
 export type CheckId = 'source_fresh' | 'token_type' | 'value_moving' | 'soc_range' | 'battery_sign' | 'type_fit';
 export type CheckState = 'ok' | 'warn' | 'observing' | 'na';

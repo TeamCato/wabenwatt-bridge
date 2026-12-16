@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { Layout } from './components/Layout.tsx';
 import { I18nProvider } from './i18n/index.tsx';
 import { api, queryClient, useStatus } from './lib/api.ts';
+import { AddDevicePage } from './pages/AddDevicePage.tsx';
 import { DevicePage } from './pages/DevicePage.tsx';
 import { DevicesPage } from './pages/DevicesPage.tsx';
 import { FirstRunPage, LoginPage } from './pages/AuthPages.tsx';
@@ -20,12 +21,16 @@ function Authed() {
   const location = useLocation();
   if (!status.data) return null;
   const { data } = status;
-  const inSetup = location.pathname.startsWith('/setup');
+  // The assistants (first run, add a device) take the whole screen.
+  const inAssistant = ['/setup', '/add'].some((p) => location.pathname === p || location.pathname.startsWith(`${p}/`));
   return (
     <I18nProvider locale={data.language}>
-      {inSetup ? (
+      {inAssistant ? (
         <Routes>
           <Route path="/setup/:step" element={<SetupPage status={data} />} />
+          <Route path="/add" element={<AddDevicePage status={data} />} />
+          <Route path="/add/:id/:step" element={<AddDevicePage status={data} />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       ) : (
         <Layout version={data.version}>

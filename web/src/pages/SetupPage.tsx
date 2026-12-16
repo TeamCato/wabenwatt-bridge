@@ -4,12 +4,12 @@ import type { StatusView } from '../../../src/shared.ts';
 import { AddTokenForm } from '../components/AddTokenForm.tsx';
 import { PairingPanel } from '../components/PairingPanel.tsx';
 import { DeviceCard } from '../components/DeviceCard.tsx';
-import { MadeByTeamCato } from '../components/MadeByTeamCato.tsx';
 import { MappingEditor } from '../components/MappingEditor.tsx';
-import { SETUP_STEPS, SetupProgress, type SetupStep } from '../components/SetupProgress.tsx';
+import { SETUP_STEPS, type SetupStep } from '../components/SetupProgress.tsx';
 import { SourcesPanel } from '../components/SourcesPanel.tsx';
 import { CheckList } from '../components/status.tsx';
-import { Button, Card, LinkButton, Logo } from '../components/ui.tsx';
+import { WizardFrame } from '../components/WizardFrame.tsx';
+import { Button, Card } from '../components/ui.tsx';
 import { useI18n } from '../i18n/index.tsx';
 import { api, queryClient, refreshStatus } from '../lib/api.ts';
 import { deviceTypeLabel } from '../lib/devices.ts';
@@ -17,27 +17,17 @@ import { deviceTypeLabel } from '../lib/devices.ts';
 function Frame({ index, title, text, children, footer }: { index: number; title: string; text: ReactNode; children: ReactNode; footer: ReactNode }) {
   const { t } = useI18n();
   return (
-    <div className="flex min-h-screen justify-center bg-paper px-4 py-8 text-ink md:px-6">
-      <main className="flex w-full max-w-4xl flex-col gap-6">
-        <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2.5">
-            <Logo />
-            <span className="text-[15px] font-bold">{t('setup.title')}</span>
-          </span>
-          <LinkButton to="/" variant="ghost">{t('setup.later')}</LinkButton>
-        </div>
-        <SetupProgress current={index} />
-        <header className="flex flex-col gap-1.5">
-          <h1 className="m-0 text-2xl font-bold">{title}</h1>
-          <p className="m-0 max-w-2xl text-[15px] text-muted">{text}</p>
-        </header>
-        {children}
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">{footer}</footer>
-        <div className="mt-auto flex justify-center pt-6">
-          <MadeByTeamCato />
-        </div>
-      </main>
-    </div>
+    <WizardFrame
+      heading={t('setup.title')}
+      exit={{ to: '/', label: t('setup.later') }}
+      steps={SETUP_STEPS.map((step) => t(`setup.steps.${step}`))}
+      current={index}
+      title={title}
+      text={text}
+      footer={footer}
+    >
+      {children}
+    </WizardFrame>
   );
 }
 

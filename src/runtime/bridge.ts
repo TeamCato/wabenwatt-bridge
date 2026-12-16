@@ -327,6 +327,7 @@ export class Bridge {
   }
 
   private status(d: DeviceConfig, rt: DeviceRuntime, checks: CheckResult[], now: number): DeviceStatus {
+    if (!d.enabled) return 'paused';
     if (!d.mapping) return 'unmapped';
     if (rt.stopped || this.clientUnsupported) return 'stopped';
     if (rt.lastBuild?.kind === 'skip') return 'waiting';
